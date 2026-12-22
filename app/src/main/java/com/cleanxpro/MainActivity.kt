@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -39,6 +40,12 @@ class MainActivity : Activity() {
             setPadding(20, 26, 20, 16)
             setBackgroundColor(bg)
         }
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.ic_cleanx_logo)
+            contentDescription = "CLEANX PRO logo"
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        root.addView(logo, LinearLayout.LayoutParams(72, 72).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = 8 })
         val title = TextView(this).apply {
             text = "CLEANX PRO"
             textSize = 27f
@@ -59,6 +66,8 @@ class MainActivity : Activity() {
         root.addView(actionButton("SELECT FOLDER TO SCAN", true) { chooseFolder() }, matchWrap())
         root.addView(actionButton("EXTRACT ZIP ARCHIVE", false) { chooseZip() }, matchWrap())
         root.addView(actionButton("CLEAN SAFE TEMP FILES", false) { cleanSafeJunk() }, matchWrap())
+        root.addView(actionButton("SELECT ALL VISIBLE FILES", false) { fileRows.values.forEach { it.isChecked = true } }, matchWrap())
+        root.addView(actionButton("CLEAR SELECTION", false) { fileRows.values.forEach { it.isChecked = false } }, matchWrap())
         root.addView(actionButton("DELETE SELECTED FILES", false) { deleteSelected() }, matchWrap())
 
         status = TextView(this).apply {
