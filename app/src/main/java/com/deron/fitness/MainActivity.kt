@@ -82,7 +82,7 @@ class MainActivity:ComponentActivity() {
     else when(tab) {
      "Home"->Home(name,count,db.minutes(),{active=true})
      "Workouts"->Library({active=true})
-     "Progress"->Progress(weight,{weight=it},{it.toFloatOrNull()?.let { kg->db.saveWeight(kg);weight=kg.toString() }},count,db.minutes())
+     "Progress"->Progress(weight,{value->weight=value},{value->value.toFloatOrNull()?.let { kg->db.saveWeight(kg);weight=kg.toString() }},count,db.minutes())
      else->Profile(name,{name=it;db.setSetting("name",it)})
     }
    }
