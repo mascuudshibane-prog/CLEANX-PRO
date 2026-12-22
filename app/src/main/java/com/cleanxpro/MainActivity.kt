@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
-import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
@@ -100,15 +99,24 @@ class MainActivity : Activity() {
 
     private fun chooseFolder() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-        startActivityForResult(intent, REQUEST_FOLDER)
+        try {
+            startActivityForResult(intent, REQUEST_FOLDER)
+        } catch (e: Exception) {
+            toast("Folder picker is unavailable on this device.")
+        }
     }
 
     private fun chooseZip() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/zip"
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
         }
-        startActivityForResult(intent, REQUEST_ZIP)
+        try {
+            startActivityForResult(intent, REQUEST_ZIP)
+        } catch (e: Exception) {
+            toast("File picker is unavailable on this device.")
+        }
     }
 
     @Deprecated("Legacy activity result API used for broad Android compatibility")
@@ -118,11 +126,15 @@ class MainActivity : Activity() {
         val uri = data?.data ?: return
         when (requestCode) {
             REQUEST_FOLDER -> {
-                contentResolver.takePersistableUriPermission(
-                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-                selectedTree = DocumentFile.fromTreeUri(this, uri)
-                scanFolder()
+                try {
+                    contentResolver.takePersistableUriPermission(
+                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    )
+                    selectedTree = DocumentFile.fromTreeUri(this, uri)
+                    scanFolder()
+                } catch (e: Exception) {
+                    toast("Could not access this folder. Please choose another folder.")
+                }
             }
             REQUEST_ZIP -> extractZip(uri)
         }
@@ -231,7 +243,7 @@ class MainActivity : Activity() {
                                 var entry = zip.nextEntry
                                 val buffer = ByteArray(8192)
                                 while (entry != null) {
-                                    val cleanPath = entry.name.replace('\\\\', '/')
+                                    val cleanPath = entry.name.replace('\\', '/')
                                     val parts = cleanPath.split('/')
                                     require(parts.none { it == ".." || it.startsWith("/") }) { "Unsafe ZIP path" }
                                     var parent = destination
