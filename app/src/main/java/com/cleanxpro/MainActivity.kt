@@ -114,7 +114,7 @@ class MainActivity : Activity() {
         search = EditText(this).apply {
             hint = "Search files by name..."
             textSize = 14f
-            singleLine = true
+            isSingleLine = true
             setTextColor(white)
             setHintTextColor(muted)
             setPadding(14, 4, 14, 4)
