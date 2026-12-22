@@ -1,23 +1,22 @@
-# CLEANX PRO 2.0
+# DERON Store
 
-A redesigned Android file manager with a dark cyan interface.
+Android shopping app with a FastAPI backend and Telegram OTP verification.
+
+## Backend
+Deploy the `backend` folder as a Render Web Service. Build command: `pip install -r requirements.txt`. Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+
+Set private environment variables on the server:
+- `TELEGRAM_BOT_TOKEN`: token from BotFather.
+- `DERON_ADMIN_KEY`: long random admin key.
+- `DERON_SECRET`: separate long random session secret.
+
+Never commit .env or put the bot token in the APK. In the APK, open Account and save your deployed HTTPS backend URL. Users must open https://t.me/Verify_code252bot and press START. Enter their numeric Telegram user ID to receive OTP.
 
 ## Features
-- Browse a folder after granting access through Android's folder picker.
-- Recursively scan folders and show file names, types, and sizes.
-- Search files and select all matching files.
-- Open files with compatible apps.
-- Share one or multiple selected files.
-- Create a ZIP archive from selected files.
-- Extract ZIP archives into a new folder.
-- Delete selected files only after a confirmation dialog.
-- Activity notifications for scans, ZIP tasks, and deletion.
-- ZIP extraction blocks path traversal and limits expanded data to 500 MB.
+Telegram-verified registration, login, catalogue, category filters, search, cart, checkout, order history, admin product creation, order management API, SQLite and PBKDF2 password hashing.
 
-## Storage and privacy
-Android protects app and system folders. CLEANX PRO uses Android's Storage Access Framework and can only manage folders the user explicitly grants. It does not silently scan the whole phone, bypass Android restrictions, or delete files from other apps' private storage. Notification permission is requested on supported Android versions.
+## Payment
+Cash on delivery and manual transfer options are order preferences only. No payment processor is integrated. Verify payments manually.
 
-## Build
-Open Actions, choose **Build CLEANX PRO APK**, and download the artifact **CLEANX-PRO-v2-debug-apk** after the workflow succeeds. Extract the downloaded artifact ZIP to get `app-debug.apk`.
-
-The debug APK is for testing. Sign a release APK with your own private signing key before public distribution.
+## Production
+Use persistent database storage, HTTPS, strong secrets, backups, and a proper admin panel before public launch. Debug APK is for testing, not Play Store release.
