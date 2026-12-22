@@ -1,25 +1,23 @@
-# CLEANX PRO
+# CLEANX PRO 2.0
 
-A lightweight native Android file manager and storage helper.
+A redesigned Android file manager with a dark cyan interface.
 
 ## Features
-- Select a folder using Android's Storage Access Framework.
-- Scan files and view their sizes.
-- Select individual files and delete them after confirmation.
-- Find common temporary file extensions (.tmp, .temp, .cache) and review before deletion.
-- Extract standard ZIP archives into a new folder.
-- Dark interface with neon-blue accents.
+- Browse a folder after granting access through Android's folder picker.
+- Recursively scan folders and show file names, types, and sizes.
+- Search files and select all matching files.
+- Open files with compatible apps.
+- Share one or multiple selected files.
+- Create a ZIP archive from selected files.
+- Extract ZIP archives into a new folder.
+- Delete selected files only after a confirmation dialog.
+- Activity notifications for scans, ZIP tasks, and deletion.
+- ZIP extraction blocks path traversal and limits expanded data to 500 MB.
 
-## Important Android storage limits
-CLEANX PRO only works inside folders that you explicitly grant access to. Android does not allow ordinary apps to freely inspect or delete every private app folder or protected system file. The temporary-file cleaner only checks the selected folder and asks for confirmation. It does not promise to find every junk file.
+## Storage and privacy
+Android protects app and system folders. CLEANX PRO uses Android's Storage Access Framework and can only manage folders the user explicitly grants. It does not silently scan the whole phone, bypass Android restrictions, or delete files from other apps' private storage. Notification permission is requested on supported Android versions.
 
-RAR extraction is not included in this initial version. ZIP files are supported.
+## Build
+Open Actions, choose **Build CLEANX PRO APK**, and download the artifact **CLEANX-PRO-v2-debug-apk** after the workflow succeeds. Extract the downloaded artifact ZIP to get `app-debug.apk`.
 
-## Build the APK
-1. Open the **Actions** tab in this GitHub repository.
-2. Select **Build CLEANX PRO APK**.
-3. Press **Run workflow** if it has not started automatically.
-4. When the run completes, open it and download the artifact named **CLEANX-PRO-debug-apk**.
-5. Extract the artifact ZIP to get `app-debug.apk`.
-
-The debug APK is for testing. A release build should be signed with your own private signing key before public distribution.
+The debug APK is for testing. Sign a release APK with your own private signing key before public distribution.
