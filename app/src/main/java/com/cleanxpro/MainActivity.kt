@@ -89,7 +89,7 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
-    private fun matchWrap() = LinearParams(LinearParams.MATCH_PARENT, LinearParams.WRAP_CONTENT)
+    private fun matchWrap() = LinearParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
     private fun LinearParams(w: Int, h: Int) = LinearLayout.LayoutParams(w, h)
 
     private fun actionButton(label: String, primary: Boolean, action: () -> Unit) =
@@ -101,7 +101,7 @@ class MainActivity : Activity() {
             setBackgroundColor(if (primary) blue else panel)
             setPadding(12, 10, 12, 10)
             setOnClickListener { action() }
-            layoutParams = LinearParams(LinearParams.MATCH_PARENT, LinearParams.WRAP_CONTENT).apply {
+            layoutParams = LinearParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = 8
             }
         }
