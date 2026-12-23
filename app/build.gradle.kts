@@ -6,7 +6,7 @@ plugins {
 android {
  namespace = "com.deron.fitness"
  compileSdk = 35
- defaultConfig { applicationId = "com.deron.fitness"; minSdk = 23; targetSdk = 35; versionCode = 1; versionName = "1.0.0" }
+ defaultConfig { applicationId = "com.deron.fitness"; minSdk = 23; targetSdk = 35; versionCode = 2; versionName = "2.0.0" }
  buildTypes { release { isMinifyEnabled = false } }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
@@ -18,9 +18,9 @@ dependencies {
  implementation("androidx.compose.ui:ui-tooling-preview")
  implementation("androidx.compose.material3:material3")
  implementation("androidx.compose.foundation:foundation")
- implementation("androidx.compose.animation:animation")
  implementation("androidx.core:core-ktx:1.15.0")
  implementation("io.coil-kt:coil-compose:2.7.0")
+ implementation("io.coil-kt:coil-gif:2.7.0")
  testImplementation("junit:junit:4.13.2")
  debugImplementation("androidx.compose.ui:ui-tooling")
 }

@@ -1,27 +1,28 @@
-# DERON FITNESS
+# DERON Bodybuilding Coach
 
-Native Android home-workout application built with Kotlin and Jetpack Compose.
+DERON is a native Android workout and bodybuilding companion. It is built with Kotlin and Jetpack Compose.
 
-## Included
-- 1,324 exercise records with multilingual instructions and 708 licensed illustrated exercise demos.
-- Search and filters by muscle group, with exercise guidance and animated two-pose previews where both poses exist.
-- Recent workout history, weekly training goal, weight and waist tracking.
-- Dark fitness dashboard and home exercise library.
-- Workout timer and session tracking.
-- Local SQLite database for workout history, weight and settings.
-- Daily 06:00 local-time workout reminder.
-- Reminder rescheduling after device reboot.
-- Offline-first tracking and nutrition logs. Exercise illustrations load over HTTPS when online.
-- Required dataset attribution and third-party license notices in `THIRD_PARTY_NOTICES.md`.
-- GitHub Actions debug APK workflow.
+## Features
+- Searchable library of 1,324 exercises with muscle and equipment information.
+- Exercise instructions and animated GIF demonstrations when a network connection is available.
+- Personal workout builder with saved exercise selections.
+- Guided workout sessions with a session clock, set tracking, rest countdown and completion history.
+- Local workout history, weekly counts and training-time totals.
+- Body-weight and waist measurement logs.
+- Meal logging with calories, protein, carbohydrates and fat.
+- Daily water intake tracking.
+- Athlete profile and training goal settings.
+- Daily 06:00 workout reminder.
+- Dark, mobile-first interface.
+- Local SQLite storage. No account or server database is required.
 
 ## Build
-Requires JDK 17, Android SDK 35 and Gradle 8.9. GitHub Actions downloads and validates the pinned exercise datasets before building.
+The GitHub Actions workflow runs unit tests, Android lint and assembles a debug APK using JDK 17 and Gradle 8.10.2.
 
-```bash
-gradle assembleDebug
-```
+The APK is published as the workflow artifact named \`deron-bodybuilding-coach-debug-apk\`.
 
-APK output: app/build/outputs/apk/debug/app-debug.apk
+## Exercise media
+Exercise descriptions and metadata are bundled in the app. Animated GIF demonstrations are streamed from a public community mirror when an exercise detail is opened. GIFs may be unavailable if the external host changes or is offline. The rest of the app works without a network connection.
 
-Android 13+ requires notification permission. Delivery may be affected by notification settings and battery restrictions. A normal app cannot force-close or lock other apps. Fitness guidance is general information. Stop exercising if you feel pain or dizziness.
+## Credits and licensing
+The exercise dataset and portions of the reference implementation are adapted from the MIT-licensed GetFitPro project by warpirate. See \`THIRD_PARTY_NOTICES.md\` and \`LICENSE\`.
