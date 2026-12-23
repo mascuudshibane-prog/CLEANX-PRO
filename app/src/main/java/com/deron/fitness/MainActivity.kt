@@ -11,6 +11,8 @@ import android.database.sqlite.SQLiteOpenHelper
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -304,9 +306,19 @@ class MainActivity:ComponentActivity() {
 }
 
 @Composable fun SessionScreen(e:Exercise,elapsed:Int,running:Boolean,toggle:()->Unit,reset:()->Unit,finish:()->Unit) {
+ var showPeak by remember(e.name) { mutableStateOf(false) }
+ LaunchedEffect(e.imageStartUrl,e.imagePeakUrl) {
+  if(!e.imageStartUrl.isNullOrBlank() && !e.imagePeakUrl.isNullOrBlank()) {
+   while(true) { delay(950); showPeak=!showPeak }
+  }
+ }
  Header("DERON FOCUS SESSION","Stay controlled","One movement at a time. Quality before speed.")
  PanelCard {
-  if(!e.imageUrl.isNullOrBlank()) AsyncImage(model=e.imageUrl,contentDescription=e.name,modifier=Modifier.fillMaxWidth().height(190.dp).background(Color(0xFF263322),RoundedCornerShape(16.dp)),contentScale=ContentScale.Fit)
+  if(!e.imageStartUrl.isNullOrBlank() && !e.imagePeakUrl.isNullOrBlank()) {
+   Crossfade(targetState=showPeak,animationSpec=tween(500),label="exercise-pose") { peak ->
+    AsyncImage(model=if(peak)e.imagePeakUrl else e.imageStartUrl,contentDescription=e.name,modifier=Modifier.fillMaxWidth().height(190.dp).background(Color(0xFF263322),RoundedCornerShape(16.dp)),contentScale=ContentScale.Fit)
+   }
+  } else if(!e.imageUrl.isNullOrBlank()) AsyncImage(model=e.imageUrl,contentDescription=e.name,modifier=Modifier.fillMaxWidth().height(190.dp).background(Color(0xFF263322),RoundedCornerShape(16.dp)),contentScale=ContentScale.Fit)
   else Text(e.icon,fontSize=42.sp)
   Text(e.name,fontSize=24.sp,fontWeight=FontWeight.ExtraBold)
   Text(e.muscle+" • "+e.equipment,color=Lime,fontWeight=FontWeight.Bold)
