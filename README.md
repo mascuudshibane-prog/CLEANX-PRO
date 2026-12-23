@@ -1,10 +1,12 @@
 # DERON Bodybuilding Coach
 
-DERON is a native Android workout and bodybuilding companion. It is built with Kotlin and Jetpack Compose.
+DERON is a native Android workout and bodybuilding companion built with Kotlin and Jetpack Compose.
 
 ## Features
-- Searchable library of 1,324 exercises with muscle and equipment information.
-- Exercise instructions and animated GIF demonstrations when a network connection is available.
+- 1,324 exercise instruction records with muscle and equipment information.
+- 708 licensed exercise illustrations. Start and peak poses crossfade where both are available.
+- Searchable exercise library with muscle and equipment filters.
+- Exercise detail pages with step-by-step instructions.
 - Personal workout builder with saved exercise selections.
 - Guided workout sessions with a session clock, set tracking, rest countdown and completion history.
 - Local workout history, weekly counts and training-time totals.
@@ -17,12 +19,14 @@ DERON is a native Android workout and bodybuilding companion. It is built with K
 - Local SQLite storage. No account or server database is required.
 
 ## Build
-The GitHub Actions workflow runs unit tests, Android lint and assembles a debug APK using JDK 17 and Gradle 8.10.2.
+The GitHub Actions workflow downloads the pinned exercise datasets, validates their record counts, runs unit tests and Android lint, then assembles a debug APK using JDK 17 and Gradle 8.10.2.
 
-The APK is published as the workflow artifact named \`deron-bodybuilding-coach-debug-apk\`.
+The APK is published as the workflow artifact named `deron-bodybuilding-coach-debug-apk`.
 
-## Exercise media
-Exercise descriptions and metadata are bundled in the app. Animated GIF demonstrations are streamed from a public community mirror when an exercise detail is opened. GIFs may be unavailable if the external host changes or is offline. The rest of the app works without a network connection.
+## Exercise images
+Exercise instructions and metadata are bundled into the APK during the GitHub Actions build. RepDB illustrations load over HTTPS from a pinned CDN revision. Internet is needed to display the illustrations. The app's workout tracking, plan and nutrition records remain local.
+
+The free RepDB set contains still images, not production GIFs. DERON animates the start and peak still poses where both are available. No unlicensed GIF media is included.
 
 ## Credits and licensing
-The exercise dataset and portions of the reference implementation are adapted from the MIT-licensed GetFitPro project by warpirate. See \`THIRD_PARTY_NOTICES.md\` and \`LICENSE\`.
+See `LICENSE` and `THIRD_PARTY_NOTICES.md` for the MIT source-code and exercise-data notices, RepDB attribution and media exclusions.
