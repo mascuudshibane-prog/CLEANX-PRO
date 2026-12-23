@@ -37,8 +37,11 @@ jobs:
         run: gradle --no-daemon testDebugUnitTest --console=plain
       - name: Run Android lint
         run: gradle --no-daemon lintDebug --console=plain
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug --console=plain
+      - name: Build debug and optimized release APKs
+        run: gradle --no-daemon assembleDebug assembleRelease --console=plain
+      - name: Report APK sizes
+        run: |
+          ls -lh app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk
       - uses: actions/upload-artifact@v5
         with:
           name: deron-bodybuilding-coach-debug-apk
@@ -47,7 +50,7 @@ jobs:
           retention-days: 30
       - name: Upload test and lint reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: deron-build-reports
           path: |
