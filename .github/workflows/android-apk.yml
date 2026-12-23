@@ -32,6 +32,7 @@ jobs:
           curl --fail --location --retry 3 https://raw.githubusercontent.com/plataformafitness/exercises-library/e54213fddbff4979da0af7546048b2743e4521f9/data/exercises.json --output app/src/main/assets/exercises.json
           curl --fail --location --retry 3 https://raw.githubusercontent.com/RepDB/exercise-dataset/240f80216db18050f19d9cd8402ca126476d2b96/exercises.json --output app/src/main/assets/repdb.json
           python -c "import json; a=json.load(open('app/src/main/assets/exercises.json')); b=json.load(open('app/src/main/assets/repdb.json')); assert len(a)==1324 and b['count']==708 and len(b['exercises'])==708; print('Validated 1,324 exercise instructions and 708 illustrated movements')"
+          python -c "import json; p='app/src/main/assets/exercises.json'; d=json.load(open(p)); [e.pop(k,None) for e in d for k in ('image','gif_url','attribution')]; json.dump(d,open(p,'w'),ensure_ascii=False,separators=(',',':'))"
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest --console=plain
       - name: Run Android lint
