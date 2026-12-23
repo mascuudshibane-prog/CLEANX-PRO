@@ -261,14 +261,14 @@ class MainActivity:ComponentActivity() {
 }
 
 @Composable fun ProgressScreen(db:FitnessDb,refresh:Int) {
- var weight by remember { mutableStateOf(db.latestWeight()) };var waist by remember { mutableStateOf("") }
+ var bodyWeight by remember { mutableStateOf(db.latestWeight()) };var waist by remember { mutableStateOf("") }
  Header("MEASURE WHAT MATTERS","Your progress","Your saved records stay on this device")
  Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Box(Modifier.weight(1f)){Stat("Workouts",db.count().toString())};Box(Modifier.weight(1f)){Stat("Training time",db.minutes().toString()+" min")}}
  Spacer(Modifier.height(12.dp))
  PanelCard {
   Text("BODY WEIGHT",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
-  OutlinedTextField(value=weight,onValueChange={weight=it},modifier=Modifier.fillMaxWidth(),label={Text("Weight in kg")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
-  Spacer(Modifier.height(8.dp));ActionButton("SAVE WEIGHT",{weight.toFloatOrNull()?.takeIf{it in 20f..500f}?.let{db.saveWeight(it)}})
+  OutlinedTextField(value=bodyWeight,onValueChange={bodyWeight=it},modifier=Modifier.fillMaxWidth(),label={Text("Weight in kg")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+  Spacer(Modifier.height(8.dp));ActionButton("SAVE WEIGHT",{bodyWeight.toFloatOrNull()?.takeIf{it in 20f..500f}?.let{db.saveWeight(it)}})
  }
  Spacer(Modifier.height(10.dp))
  PanelCard {
