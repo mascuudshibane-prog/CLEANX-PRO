@@ -247,24 +247,29 @@ class MainActivity:ComponentActivity() {
 }
 
 @Composable fun ExerciseScreen(start:(Exercise)->Unit) {
+ val context=LocalContext.current
+ val catalog=remember(context){loadRepDbExercises(context)}
+ val library=remember(catalog){(catalog+exercises).distinctBy{it.name.lowercase()}}
  var query by remember { mutableStateOf("") }
  var muscle by remember { mutableStateOf("All") }
- val groups=listOf("All","Chest","Legs","Core","Back","Shoulders","Cardio")
- val filtered=exercises.filter { (it.name+" "+it.muscle).contains(query,true) && (muscle=="All" || it.muscle.contains(muscle,true)) }
- Header("MOVE WITH PURPOSE","Exercise library","${exercises.size} starter exercises with form guidance")
- OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Search exercises")},shape=RoundedCornerShape(14.dp))
+ val groups=listOf("All","Chest","Legs","Core","Back","Shoulders","Arms","Glutes","Cardio")
+ val filtered=library.filter { (it.name+" "+it.muscle+" "+it.equipment).contains(query,true) && (muscle=="All" || it.muscle.contains(muscle,true)) }
+ Header("MOVE WITH PURPOSE","Exercise library","\${catalog.size} illustrated exercises • \${filtered.size} results")
+ OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Search exercise or equipment")},shape=RoundedCornerShape(14.dp))
  Spacer(Modifier.height(8.dp))
- Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { groups.take(4).forEach { g->FilterChip(selected=muscle==g,onClick={muscle=g},label={Text(g,fontSize=10.sp)}) } }
- Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { groups.drop(4).forEach { g->FilterChip(selected=muscle==g,onClick={muscle=g},label={Text(g,fontSize=10.sp)}) } }
+ Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { groups.take(5).forEach { g->FilterChip(selected=muscle==g,onClick={muscle=g},label={Text(g,fontSize=10.sp)}) } }
+ Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { groups.drop(5).forEach { g->FilterChip(selected=muscle==g,onClick={muscle=g},label={Text(g,fontSize=10.sp)}) } }
+ if(catalog.isEmpty()) Text("Exercise catalog could not load. Showing built-in exercises.",color=Muted,fontSize=11.sp)
  LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(top=10.dp,bottom=18.dp)) {
   items(filtered) { e ->
    PanelCard {
     Row(verticalAlignment=Alignment.CenterVertically) {
-     Box(Modifier.size(46.dp).background(Color(0xFF263322),CircleShape),contentAlignment=Alignment.Center){Text(e.icon,fontSize=24.sp)}
-     Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text(e.name,fontWeight=FontWeight.Bold,fontSize=16.sp);Text(e.muscle,color=Muted,fontSize=11.sp);Text("${e.level} • ${e.sets} sets • ${e.reps}",color=Lime,fontSize=10.sp)}
+     if(!e.imageUrl.isNullOrBlank()) AsyncImage(model=e.imageUrl,contentDescription=e.name,modifier=Modifier.size(76.dp).background(Color(0xFF263322),RoundedCornerShape(12.dp)),contentScale=ContentScale.Crop)
+     else Box(Modifier.size(76.dp).background(Color(0xFF263322),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center){Text(e.icon,fontSize=27.sp)}
+     Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text(e.name,fontWeight=FontWeight.Bold,fontSize=15.sp);Text(e.muscle+" • "+e.equipment,color=Muted,fontSize=11.sp);Text("\${e.level} • \${e.sets} sets • \${e.reps}",color=Lime,fontSize=10.sp)}
     }
-    Spacer(Modifier.height(8.dp));Text(e.tip,color=Muted,fontSize=12.sp)
-    TextButton(onClick={start(e)}){Text("START THIS EXERCISE  →",color=Lime,fontWeight=FontWeight.Bold)}
+    Spacer(Modifier.height(8.dp));Text(e.tip,color=Muted,fontSize=12.sp,maxLines=3)
+    TextButton(onClick={start(e)}){Text("VIEW & START  →",color=Lime,fontWeight=FontWeight.Bold)}
    }
   }
  }
