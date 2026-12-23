@@ -115,7 +115,14 @@ class MainActivity:ComponentActivity() {
 
 @Composable fun DeronApp(db:FitnessDb) {
  val context=LocalContext.current
- val library by produceState(initialValue=emptyList<Exercise>(),key1=context) { value=withContext(Dispatchers.IO){runCatching{ExerciseLibrary.load(context)}.getOrDefault(emptyList())} }
+  val libraryState = remember { mutableStateOf(emptyList<Exercise>()) }
+  LaunchedEffect(context) {
+   val loaded = withContext(Dispatchers.IO) {
+    runCatching { ExerciseLibrary.load(context) }.getOrDefault(emptyList())
+   }
+   libraryState.value = loaded
+  }
+  val library by libraryState
  var tab by remember{mutableStateOf("Home")}
  var selected by remember{mutableStateOf<Exercise?>(null)}
  var name by remember{mutableStateOf(db.setting("name","Athlete"))}
