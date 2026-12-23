@@ -132,6 +132,8 @@ class FitnessDb(context:Context):SQLiteOpenHelper(context,"deron_fitness.db",nul
  fun saveWeight(v:Float) { writableDatabase.insert("weights",null,ContentValues().apply { put("kg",v);put("recorded_at",System.currentTimeMillis()) }) }
  fun latestWeight():String=readableDatabase.rawQuery("SELECT kg FROM weights ORDER BY recorded_at DESC LIMIT 1",null).use { if(it.moveToFirst()) it.getFloat(0).toString() else "" }
  fun weightHistory():List<Pair<Long,Float>> = readableDatabase.rawQuery("SELECT recorded_at,kg FROM weights ORDER BY recorded_at DESC LIMIT 12",null).use { c->buildList { while(c.moveToNext()) add(c.getLong(0) to c.getFloat(1)) } }
+ fun recentWorkouts():List<WorkoutRecord> = readableDatabase.rawQuery("SELECT id,title,minutes,done_at FROM workouts ORDER BY done_at DESC LIMIT 30",null).use { c->buildList { while(c.moveToNext()) add(WorkoutRecord(c.getLong(0),c.getString(1),c.getInt(2),c.getLong(3))) } }
+ fun deleteWorkout(id:Long) { writableDatabase.delete("workouts","id=?",arrayOf(id.toString())) }
  fun addMeal(m:Meal) { writableDatabase.insert("meals",null,ContentValues().apply { put("name",m.name);put("calories",m.calories);put("protein",m.protein);put("carbs",m.carbs);put("fat",m.fat);put("created_at",System.currentTimeMillis()) }) }
  fun todayMeals():List<Meal> = readableDatabase.rawQuery("SELECT name,calories,protein,carbs,fat FROM meals WHERE created_at>=? ORDER BY created_at DESC",arrayOf(dayStart().toString())).use { c->buildList { while(c.moveToNext()) add(Meal(c.getString(0),c.getInt(1),c.getInt(2),c.getInt(3),c.getInt(4))) } }
  fun addWater(ml:Int) { writableDatabase.insert("water",null,ContentValues().apply { put("ml",ml);put("created_at",System.currentTimeMillis()) }) }
