@@ -1,0 +1,2 @@
+[functions.deron-admin]
+verify_jwt = true
