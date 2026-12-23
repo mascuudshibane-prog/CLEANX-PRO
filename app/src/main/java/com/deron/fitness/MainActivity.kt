@@ -329,6 +329,16 @@ class MainActivity:ComponentActivity() {
  Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Box(Modifier.weight(1f)){Stat("Workouts",db.count().toString())};Box(Modifier.weight(1f)){Stat("Training time",db.minutes().toString()+" min")}}
  Spacer(Modifier.height(12.dp))
  PanelCard {
+  val completed=db.weekCount()
+  Text("WEEKLY WORKOUT TARGET",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
+  Text("${completed.coerceAtMost(5)} / 5 sessions",fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
+  Box(Modifier.fillMaxWidth().height(9.dp).background(Line,RoundedCornerShape(10.dp))) {
+   Box(Modifier.fillMaxWidth(FitnessMath.weeklyGoalProgress(completed)).fillMaxHeight().background(Lime,RoundedCornerShape(10.dp)))
+  }
+  Text("A steady routine matters more than rushing. Take recovery days.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=8.dp))
+ }
+ Spacer(Modifier.height(12.dp))
+ PanelCard {
   Text("BODY WEIGHT",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
   OutlinedTextField(value=bodyWeight,onValueChange={bodyWeight=it},modifier=Modifier.fillMaxWidth(),label={Text("Weight in kg")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
   Spacer(Modifier.height(8.dp));ActionButton("SAVE WEIGHT",{bodyWeight.toFloatOrNull()?.takeIf{it in 20f..500f}?.let{db.saveWeight(it)}})
