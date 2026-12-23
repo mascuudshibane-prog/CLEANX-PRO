@@ -27,6 +27,8 @@ jobs:
           mkdir -p app/src/main/assets
           curl --fail --location --retry 3 --retry-delay 2 https://raw.githubusercontent.com/RepDB/exercise-dataset/240f80216db18050f19d9cd8402ca126476d2b96/exercises.json --output app/src/main/assets/exercises.json
           python -c "import json; d=json.load(open('app/src/main/assets/exercises.json')); assert d['count']==708 and len(d['exercises'])==708; print('Validated', d['count'], 'exercises')"
+          curl --fail --location --retry 3 --retry-delay 2 https://raw.githubusercontent.com/plataformafitness/exercises-library/e54213fddbff4979da0af7546048b2743e4521f9/data/exercises.json --output app/src/main/assets/exercises_extended.json
+          python -c "import json; d=json.load(open('app/src/main/assets/exercises_extended.json')); assert len(d)==1324; print('Validated', len(d), 'extended exercise records')"
       - name: Run unit tests and Android lint
         run: gradle --no-daemon testDebugUnitTest lintDebug
       - name: Build debug APK
