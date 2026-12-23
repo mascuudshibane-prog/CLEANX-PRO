@@ -10,6 +10,22 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+
+create or replace function public.handle_new_deron_user()
+returns trigger language plpgsql security definer set search_path=public
+as $
+begin
+  insert into public.profiles(id,display_name,role)
+  values(new.id,coalesce(new.raw_user_meta_data->>'name',''), 'user')
+  on conflict(id) do nothing;
+  return new;
+end;
+$;
+drop trigger if exists on_deron_auth_user_created on auth.users;
+create trigger on_deron_auth_user_created
+after insert on auth.users
+for each row execute procedure public.handle_new_deron_user();
+
 create table if not exists public.app_config (
   id integer primary key default 1 check (id = 1),
   maintenance_enabled boolean not null default false,
