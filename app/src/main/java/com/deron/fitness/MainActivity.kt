@@ -38,7 +38,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.ImageLoader
 import coil.compose.AsyncImage
+import coil.decode.GifDecoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -189,6 +191,8 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
 }
 
 @Composable fun ExercisePose(exercise:Exercise,modifier:Modifier=Modifier){
+ val context=LocalContext.current
+ val imageLoader=remember(context){ImageLoader.Builder(context).components{add(GifDecoder.Factory())}.crossfade(true).build()}
  var showPeak by remember(exercise.id){mutableStateOf(false)}
  LaunchedEffect(exercise.imageStartUrl,exercise.imagePeakUrl){
   if(exercise.imageStartUrl.isNotBlank()&&exercise.imagePeakUrl.isNotBlank()){
@@ -197,9 +201,9 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
  }
  when{
   exercise.imageStartUrl.isNotBlank()&&exercise.imagePeakUrl.isNotBlank()->Crossfade(targetState=showPeak,animationSpec=tween(450),label="exercise-pose"){peak->
-   AsyncImage(model=if(peak)exercise.imagePeakUrl else exercise.imageStartUrl,contentDescription=exercise.name,modifier=modifier,contentScale=ContentScale.Fit)
+   AsyncImage(model=if(peak)exercise.imagePeakUrl else exercise.imageStartUrl,contentDescription=exercise.name,modifier=modifier,contentScale=ContentScale.Fit,imageLoader=imageLoader)
   }
-  exercise.imageUrl.isNotBlank()->AsyncImage(model=exercise.imageUrl,contentDescription=exercise.name,modifier=modifier,contentScale=ContentScale.Fit)
+  exercise.imageUrl.isNotBlank()->AsyncImage(model=exercise.imageUrl,contentDescription=exercise.name,modifier=modifier,contentScale=ContentScale.Fit,imageLoader=imageLoader)
   else->Box(modifier.background(Color(0xFF243127),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center){Text("✦",color=Lime,fontSize=20.sp)}
  }
 }
