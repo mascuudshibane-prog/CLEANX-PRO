@@ -167,7 +167,7 @@ class MainActivity:ComponentActivity() {
       "Exercises"->ExerciseLibraryScreen(library,planIds,{selected=it},{id->updatePlan(planIds+id)})
       "Plan"->PlanScreen(plan,{tab="Exercises"},{id->updatePlan(planIds.filterNot{it==id})},{beginSession(plan)})
       "Nutrition"->NutritionScreen(db,refresh){refresh++}
-      "Progress"->ProgressScreen(db,refresh)
+      "Progress"->ProgressScreen(db,refresh,{refresh++})
       else->ProfileScreen(name,{name=it;db.setSetting("name",it)},goal,{goal=it;db.setSetting("goal",it)})
      }
     }
@@ -327,7 +327,7 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
 
 @Composable fun NutritionScreen(db:FitnessDb,refresh:Int,changed:()->Unit){
  var meal by remember{mutableStateOf("")};var calories by remember{mutableStateOf("")};var protein by remember{mutableStateOf("")};var carbs by remember{mutableStateOf("")};var fat by remember{mutableStateOf("")}
- val meals=db.todayMeals();val totals=totalMacros(meals)
+ val meals=remember(refresh){db.todayMeals()};val totals=totalMacros(meals)
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp)){
   Header("FUEL YOUR BODY","Nutrition tracker","Record meals and track daily macros")
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Stat("Calories",totals.calories.toString(),Modifier.weight(1f));Stat("Protein",totals.protein.toString()+" g",Modifier.weight(1f))}
@@ -352,9 +352,11 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
  OutlinedTextField(value=value,onValueChange=onChange,modifier=modifier,label={Text(label,fontSize=10.sp)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
 }
 
-@Composable fun ProgressScreen(db:FitnessDb,refresh:Int){
+@Composable fun ProgressScreen(db:FitnessDb,refresh:Int,changed:()->Unit){
  var bodyWeight by remember{mutableStateOf(db.latestWeight())};var waist by remember{mutableStateOf("")}
- val history=db.workoutHistory()
+ val history=remember(refresh){db.workoutHistory()}
+ val weightHistory=remember(refresh){db.weightHistory()}
+ val waistHistory=remember(refresh){db.measurementHistory("Waist")}
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp)){
   Header("MEASURE WHAT MATTERS","Your progress","Your records stay on this phone")
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Stat("Workouts",db.count().toString(),Modifier.weight(1f));Stat("Training time",db.minutes().toString()+" min",Modifier.weight(1f))}
@@ -362,15 +364,15 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
   PanelCard{
    Text("BODY WEIGHT",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
    OutlinedTextField(value=bodyWeight,onValueChange={bodyWeight=it},modifier=Modifier.fillMaxWidth(),label={Text("Weight in kg")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
-   Spacer(Modifier.height(8.dp));ActionButton("SAVE WEIGHT",{bodyWeight.toFloatOrNull()?.takeIf{it in 20f..500f}?.let{db.saveWeight(it)}})
-   db.weightHistory().take(5).forEach{r->Text(SimpleDateFormat("dd MMM yyyy",Locale.getDefault()).format(Date(r.first))+"   "+r.second+" kg",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=7.dp))}
+   Spacer(Modifier.height(8.dp));ActionButton("SAVE WEIGHT",{bodyWeight.toFloatOrNull()?.takeIf{it in 20f..500f}?.let{db.saveWeight(it);changed()}})
+   weightHistory.take(5).forEach{r->Text(SimpleDateFormat("dd MMM yyyy",Locale.getDefault()).format(Date(r.first))+"   "+r.second+" kg",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=7.dp))}
   }
   Spacer(Modifier.height(10.dp))
   PanelCard{
    Text("BODY MEASUREMENTS",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
    OutlinedTextField(value=waist,onValueChange={waist=it},modifier=Modifier.fillMaxWidth(),label={Text("Waist in cm")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
-   Spacer(Modifier.height(8.dp));ActionButton("SAVE WAIST",{waist.toFloatOrNull()?.takeIf{it in 20f..250f}?.let{db.saveMeasurement("Waist",it);waist=""}})
-   db.measurementHistory("Waist").take(5).forEach{r->Text(SimpleDateFormat("dd MMM yyyy",Locale.getDefault()).format(Date(r.first))+"   "+r.second+" cm",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=7.dp))}
+   Spacer(Modifier.height(8.dp));ActionButton("SAVE WAIST",{waist.toFloatOrNull()?.takeIf{it in 20f..250f}?.let{db.saveMeasurement("Waist",it);waist="";changed()}})
+   waistHistory.take(5).forEach{r->Text(SimpleDateFormat("dd MMM yyyy",Locale.getDefault()).format(Date(r.first))+"   "+r.second+" cm",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=7.dp))}
   }
   Header("YOUR TRAINING","Workout history")
   if(history.isEmpty())Text("Your completed workouts will appear here.",color=Muted)
