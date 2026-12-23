@@ -216,7 +216,7 @@ class MainActivity:ComponentActivity() {
      "Plan"->PlanScreen({activeExercise=it;elapsed=0;running=false})
      "Exercises"->ExerciseScreen({activeExercise=it;elapsed=0;running=false})
      "Nutrition"->NutritionScreen(db,refresh,{refresh++})
-     "Progress"->ProgressScreen(db,refresh)
+     "Progress"->ProgressScreen(db,refresh,{refresh++})
      else->ProfileScreen(name,{name=it;db.setSetting("name",it)},goal,{goal=it;db.setSetting("goal",it)},db)
     }
    }
@@ -352,7 +352,7 @@ class MainActivity:ComponentActivity() {
 
 @Composable fun NutritionScreen(db:FitnessDb,refresh:Int,changed:()->Unit) {
  var meal by remember { mutableStateOf("") };var calories by remember { mutableStateOf("") };var protein by remember { mutableStateOf("") };var carbs by remember { mutableStateOf("") };var fat by remember { mutableStateOf("") }
- val meals=db.todayMeals();val cal=meals.sumOf{it.calories};val pro=meals.sumOf{it.protein}
+ val meals=remember(refresh){db.todayMeals()};val cal=meals.sumOf{it.calories};val pro=meals.sumOf{it.protein}
  Header("FUEL YOUR BODY","Nutrition tracker","Record meals and track your daily intake")
  Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Box(Modifier.weight(1f)){Stat("Calories",cal.toString())};Box(Modifier.weight(1f)){Stat("Protein",pro.toString()+" g")}}
  Spacer(Modifier.height(12.dp))
@@ -376,7 +376,7 @@ class MainActivity:ComponentActivity() {
  OutlinedTextField(value=value,onValueChange=onChange,modifier=modifier,label={Text(label,fontSize=10.sp)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
 }
 
-@Composable fun ProgressScreen(db:FitnessDb,refresh:Int) {
+@Composable fun ProgressScreen(db:FitnessDb,refresh:Int,changed:()->Unit) {
  var bodyWeight by remember { mutableStateOf(db.latestWeight()) };var waist by remember { mutableStateOf("") }
  Header("MEASURE WHAT MATTERS","Your progress","Your saved records stay on this device")
  Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Box(Modifier.weight(1f)){Stat("Workouts",db.count().toString())};Box(Modifier.weight(1f)){Stat("Training time",db.minutes().toString()+" min")}}
@@ -394,18 +394,18 @@ class MainActivity:ComponentActivity() {
  PanelCard {
   Text("BODY WEIGHT",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
   OutlinedTextField(value=bodyWeight,onValueChange={bodyWeight=it},modifier=Modifier.fillMaxWidth(),label={Text("Weight in kg")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
-  Spacer(Modifier.height(8.dp));ActionButton("SAVE WEIGHT",{bodyWeight.toFloatOrNull()?.takeIf{it in 20f..500f}?.let{db.saveWeight(it)}})
+  Spacer(Modifier.height(8.dp));ActionButton("SAVE WEIGHT",{bodyWeight.toFloatOrNull()?.takeIf{it in 20f..500f}?.let{db.saveWeight(it);changed()}})
  }
  Spacer(Modifier.height(10.dp))
  PanelCard {
   Text("BODY MEASUREMENTS",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
   OutlinedTextField(value=waist,onValueChange={waist=it},modifier=Modifier.fillMaxWidth(),label={Text("Waist measurement in cm")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
-  Spacer(Modifier.height(8.dp));ActionButton("SAVE WAIST",{waist.toFloatOrNull()?.takeIf{it in 20f..250f}?.let{db.saveMeasurement("Waist",it);waist=""}})
+  Spacer(Modifier.height(8.dp));ActionButton("SAVE WAIST",{waist.toFloatOrNull()?.takeIf{it in 20f..250f}?.let{db.saveMeasurement("Waist",it);waist="";changed()}})
  }
  Header("RECENT RECORDS","Weight history")
- db.weightHistory().forEach { rec -> Text("${SimpleDateFormat("dd MMM yyyy",Locale.getDefault()).format(Date(rec.first))}     ${rec.second} kg",color=Color.White,modifier=Modifier.padding(vertical=6.dp)) }
+ remember(refresh){db.weightHistory()}.forEach { rec -> Text("${SimpleDateFormat("dd MMM yyyy",Locale.getDefault()).format(Date(rec.first))}     ${rec.second} kg",color=Color.White,modifier=Modifier.padding(vertical=6.dp)) }
  Header("TRAINING LOG","Recent workouts","Your last 30 saved sessions")
- val history=db.recentWorkouts()
+ val history=remember(refresh){db.recentWorkouts()}
  if(history.isEmpty()) Text("No workouts saved yet. Complete a session to build your history.",color=Muted,fontSize=12.sp)
  history.forEach { record ->
   PanelCard {
