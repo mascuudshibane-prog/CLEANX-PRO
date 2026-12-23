@@ -1,30 +1,26 @@
 # Third-party notices
 
-## GetFitPro
-DERON includes the 1,324-exercise metadata dataset adapted from GetFitPro by warpirate:
-https://github.com/warpirate/GetFitPro
+## GetFitPro Android reference code
+- Source: https://github.com/warpirate/GetFitPro
+- License: MIT
+- Copyright: Copyright (c) 2026 warpirate
+- DERON uses the MIT-licensed reference implementation as a starting point for its native Android fitness experience. The DERON interface and features have been modified.
 
-GetFitPro is licensed under the MIT License. The MIT license text is included in the repository's \`LICENSE\` file.
+## 1,324 exercise instruction records
+- Source: https://github.com/plataformafitness/exercises-library
+- Pinned revision: e54213fddbff4979da0af7546048b2743e4521f9
+- The exercise metadata, dataset structure and instruction text are covered by the source repository's MIT license.
+- Copyright: Copyright (c) 2026 Hasan Emir Yıldırım.
+- The source repository's Gym visual images and GIFs are excluded. DERON does not bundle or use those media files.
 
-Copyright (c) 2026 warpirate
+## 708 exercise illustrations
+- Source: https://github.com/RepDB/exercise-dataset
+- Pinned revision: 240f80216db18050f19d9cd8402ca126476d2b96
+- License: RepDB Free Tier License v1.0.
+- The illustrations may be used inside personal or commercial apps with visible attribution.
+- Required attribution is displayed in the DERON Profile screen: "Exercise data by RepDB (repdb.co)".
+- The free tier contains still WebP illustrations. Where start and peak poses both exist, DERON crossfades between them. Paid-tier preview GIFs are not used.
+- Full terms: https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-## Exercise GIF demonstrations
-Animated GIFs are requested at runtime from a pinned public community mirror hosted through jsDelivr. They are not bundled in this APK. The media host may change or remove files. DERON does not claim ownership of those GIF files. A self-hosted media library with documented redistribution rights should replace this endpoint before commercial distribution.
+## Exercise media not used
+DERON does not use the Gym visual GIFs from the 1,324-record source repository or the ExerciseDB community GIF mirror. The app uses the licensed RepDB still illustrations instead.
