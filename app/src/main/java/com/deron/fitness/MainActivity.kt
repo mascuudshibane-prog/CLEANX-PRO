@@ -3,6 +3,8 @@ package com.deron.fitness
 import android.Manifest
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
@@ -351,6 +353,7 @@ class MainActivity:ComponentActivity() {
 }
 
 @Composable fun ProfileScreen(name:String,onName:(String)->Unit,goal:String,onGoal:(String)->Unit,db:FitnessDb) {
+ val context=LocalContext.current
  Header("YOUR DERON PROFILE","Athlete settings","Personalise your training experience")
  PanelCard {
   Text("DISPLAY NAME",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
@@ -369,5 +372,6 @@ class MainActivity:ComponentActivity() {
   Text("PRIVACY & STORAGE",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
   Text("Your profile, workout records, meals and progress are stored locally on this phone. No account or cloud service is required.",fontSize=12.sp,color=Muted)
   Text("DERON FITNESS • Version 2.0",color=Muted,modifier=Modifier.padding(top=12.dp))
+  TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://repdb.co")))}) { Text("Exercise data by RepDB (repdb.co)",color=Lime,fontSize=11.sp) }
  }
 }
