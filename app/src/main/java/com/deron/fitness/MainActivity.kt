@@ -10,6 +10,8 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -33,11 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.ImageLoader
 import coil.compose.AsyncImage
-import coil.decode.GifDecoder
-import coil.decode.ImageDecoderDecoder
-import coil.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -168,6 +166,22 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
  if(keep)activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 }
 
+@Composable fun ExercisePose(exercise:Exercise,modifier:Modifier=Modifier){
+ var showPeak by remember(exercise.id){mutableStateOf(false)}
+ LaunchedEffect(exercise.imageStartUrl,exercise.imagePeakUrl){
+  if(exercise.imageStartUrl.isNotBlank()&&exercise.imagePeakUrl.isNotBlank()){
+   while(true){delay(1000);showPeak=!showPeak}
+  }
+ }
+ when{
+  exercise.imageStartUrl.isNotBlank()&&exercise.imagePeakUrl.isNotBlank()->Crossfade(targetState=showPeak,animationSpec=tween(450),label="exercise-pose"){peak->
+   AsyncImage(model=if(peak)exercise.imagePeakUrl else exercise.imageStartUrl,contentDescription=exercise.name,modifier=modifier,contentScale=ContentScale.Fit)
+  }
+  exercise.imageUrl.isNotBlank()->AsyncImage(model=exercise.imageUrl,contentDescription=exercise.name,modifier=modifier,contentScale=ContentScale.Fit)
+  else->Box(modifier.background(Color(0xFF243127),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center){Text("✦",color=Lime,fontSize=20.sp)}
+ }
+}
+
 @Composable fun Header(k:String,t:String,sub:String=""){
  Spacer(Modifier.height(18.dp));Text(k.uppercase(),color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
  Text(t,color=Color.White,fontSize=27.sp,fontWeight=FontWeight.ExtraBold)
@@ -225,21 +239,18 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
 }
 @Composable fun ExerciseRow(exercise:Exercise,inPlan:Boolean,onOpen:()->Unit,onAdd:()->Unit){
  Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).clickable(onClick=onOpen).padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-  Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF243127)),contentAlignment=Alignment.Center){Text("✦",color=Lime,fontSize=20.sp)}
+  ExercisePose(exercise,Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF243127)))
   Column(Modifier.weight(1f)){Text(exercise.name,color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp,maxLines=1);Text(exercise.muscle+" • "+exercise.equipment,color=Muted,fontSize=10.sp,maxLines=1)}
   TextButton(onClick=onAdd){Text(if(inPlan)"ADDED" else "+ ADD",color=if(inPlan)Lime else Color.White,fontSize=10.sp)}
  }
 }
 
 @Composable fun ExerciseDetailScreen(exercise:Exercise,inPlan:Boolean,onBack:()->Unit,onAdd:()->Unit,onStart:()->Unit){
- val context=LocalContext.current
- val loader=remember(context){ImageLoader.Builder(context).components{if(Build.VERSION.SDK_INT>=28)add(ImageDecoderDecoder.Factory())else add(GifDecoder.Factory())}.crossfade(true).build()}
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp)){
   Text("‹  BACK TO LIBRARY",color=Lime,fontWeight=FontWeight.Bold,modifier=Modifier.clickable(onClick=onBack).padding(vertical=16.dp))
   Text(exercise.name,color=Color.White,fontSize=27.sp,fontWeight=FontWeight.ExtraBold)
   Text(exercise.muscle+" • "+exercise.equipment,color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=4.dp,bottom=12.dp))
-  if(exercise.imageUrl.isNotBlank())AsyncImage(model=ImageRequest.Builder(context).data(exercise.imageUrl).crossfade(true).build(),imageLoader=loader,contentDescription=exercise.name,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(22.dp)))
-  else Box(Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(22.dp)).background(Panel),contentAlignment=Alignment.Center){Text("DERON EXERCISE DEMO",color=Lime,fontWeight=FontWeight.Bold)}
+  ExercisePose(exercise,Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(22.dp)))
   Spacer(Modifier.height(14.dp))
   PanelCard{Text("HOW TO PERFORM",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp);Text(exercise.instructions,color=Color.White,fontSize=14.sp,lineHeight=21.sp,modifier=Modifier.padding(top=8.dp))}
   Spacer(Modifier.height(10.dp))
@@ -274,6 +285,7 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
   Text("DERON • FOCUS SESSION",color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
   Text("Exercise "+(index+1)+" of "+total,color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=8.dp))
   Text(exercise.name,color=Color.White,fontSize=25.sp,fontWeight=FontWeight.ExtraBold,modifier=Modifier.padding(vertical=14.dp))
+  ExercisePose(exercise,Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(18.dp)))
   Text(formatClock(elapsed),color=Lime,fontSize=44.sp,fontWeight=FontWeight.ExtraBold)
   Text(if(running)"SESSION RUNNING" else "SESSION PAUSED",color=Muted,fontSize=10.sp)
   Spacer(Modifier.height(18.dp))
