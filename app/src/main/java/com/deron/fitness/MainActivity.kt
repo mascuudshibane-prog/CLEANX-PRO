@@ -95,9 +95,10 @@ private fun loadRepDbExercises(context:Context):List<Exercise> = try {
    val target=if(primary!=null && primary.length()>0) primary.optString(0) else body
    val muscle=muscleGroup(body,target)
    val flat=o.optJSONObject("images")?.optJSONObject("flat")
-   val imagePath=listOf("peak","start","main").firstNotNullOfOrNull { key ->
-    flat?.optString(key)?.takeIf{!it.isNullOrBlank() && it!="null"}
-   }
+   val startPath=flat?.optString("start")?.takeIf{!it.isNullOrBlank() && it!="null"}
+   val peakPath=flat?.optString("peak")?.takeIf{!it.isNullOrBlank() && it!="null"}
+   val mainPath=flat?.optString("main")?.takeIf{!it.isNullOrBlank() && it!="null"}
+   val imagePath=peakPath ?: startPath ?: mainPath
    val steps=o.optJSONArray("instructions_en")
    val instructions=if(steps==null) emptyList() else buildList { for(j in 0 until steps.length()) add(steps.optString(j)) }
    val tips=o.optJSONArray("tips_en")
@@ -106,7 +107,7 @@ private fun loadRepDbExercises(context:Context):List<Exercise> = try {
    val difficulty=o.optString("difficulty","beginner").replaceFirstChar{it.uppercase()}
    val equip=o.optString("equipment","Bodyweight").takeIf{it.isNotBlank() && it!="null"} ?: "Bodyweight"
    val icon=when(muscle){"Chest"->"💪";"Back"->"🏋️";"Legs"->"🦵";"Shoulders"->"🔥";"Arms"->"💪";"Glutes"->"⚡";"Cardio"->"🏃";else->"🧘"}
-   add(Exercise(name,muscle,difficulty,3,if(category=="stretching" || o.optString("force_type")=="static") "20–30 sec" else "8–12",tip,icon,imagePath?.let{REPDB_ASSET_BASE+it},equip,instructions,o.optDouble("met",0.0)))
+   add(Exercise(name,muscle,difficulty,3,if(category=="stretching" || o.optString("force_type")=="static") "20–30 sec" else "8–12",tip,icon,imagePath?.let{REPDB_ASSET_BASE+it},equip,instructions,o.optDouble("met",0.0),startPath?.let{REPDB_ASSET_BASE+it},peakPath?.let{REPDB_ASSET_BASE+it}))
   }
  }
 } catch (_:Exception) { emptyList() }
@@ -275,17 +276,18 @@ class MainActivity:ComponentActivity() {
 @Composable fun ExerciseScreen(start:(Exercise)->Unit) {
  val context=LocalContext.current
  val catalog=remember(context){loadRepDbExercises(context)}
- val library=remember(catalog){(catalog+exercises).distinctBy{it.name.lowercase()}}
+ val extended=remember(context){loadExtendedExercises(context)}
+ val library=remember(catalog,extended){(catalog+extended+exercises).distinctBy{it.name.lowercase()}}
  var query by remember { mutableStateOf("") }
  var muscle by remember { mutableStateOf("All") }
  val groups=listOf("All","Chest","Legs","Core","Back","Shoulders","Arms","Glutes","Cardio")
  val filtered=library.filter { (it.name+" "+it.muscle+" "+it.equipment).contains(query,true) && (muscle=="All" || it.muscle.contains(muscle,true)) }
- Header("MOVE WITH PURPOSE","Exercise library","${catalog.size} illustrated exercises • ${filtered.size} results")
+ Header("MOVE WITH PURPOSE","Exercise library","${library.size} exercises • ${catalog.size} illustrated • ${filtered.size} results")
  OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Search exercise or equipment")},shape=RoundedCornerShape(14.dp))
  Spacer(Modifier.height(8.dp))
  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { groups.take(5).forEach { g->FilterChip(selected=muscle==g,onClick={muscle=g},label={Text(g,fontSize=10.sp)}) } }
  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { groups.drop(5).forEach { g->FilterChip(selected=muscle==g,onClick={muscle=g},label={Text(g,fontSize=10.sp)}) } }
- if(catalog.isEmpty()) Text("Exercise catalog could not load. Showing built-in exercises.",color=Muted,fontSize=11.sp)
+ if(catalog.isEmpty() && extended.isEmpty()) Text("Exercise catalog could not load. Showing built-in exercises.",color=Muted,fontSize=11.sp)
  LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(top=10.dp,bottom=18.dp)) {
   items(filtered) { e ->
    PanelCard {
