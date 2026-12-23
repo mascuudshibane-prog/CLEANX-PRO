@@ -23,6 +23,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import org.json.JSONObject
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -38,7 +42,7 @@ private val Lime = Color(0xFFB8F34A)
 private val Muted = Color(0xFF9AA69D)
 private val Line = Color(0xFF29332D)
 
-data class Exercise(val name:String,val muscle:String,val level:String,val sets:Int,val reps:String,val tip:String,val icon:String)
+data class Exercise(val name:String,val muscle:String,val level:String,val sets:Int,val reps:String,val tip:String,val icon:String,val imageUrl:String?=null,val equipment:String="Bodyweight",val instructions:List<String> = emptyList(),val met:Double=0.0)
 private val exercises = listOf(
  Exercise("Push-ups","Chest • Triceps","Beginner",3,"8–12","Keep your body straight. Lower with control.","💪"),
  Exercise("Incline push-ups","Chest • Shoulders","Beginner",3,"10–15","Use a stable raised surface.","🏋️"),
@@ -57,6 +61,7 @@ private val exercises = listOf(
  Exercise("High knees","Cardio","Beginner",3,"30 sec","Choose a pace you can control.","🏃")
 )
 data class Meal(val name:String,val calories:Int,val protein:Int,val carbs:Int,val fat:Int)
+data class WorkoutRecord(val id:Long,val title:String,val minutes:Int,val doneAt:Long)
 
 class FitnessDb(context:Context):SQLiteOpenHelper(context,"deron_fitness.db",null,2) {
  override fun onCreate(db:SQLiteDatabase) {
