@@ -44,7 +44,7 @@ private val Lime = Color(0xFFB8F34A)
 private val Muted = Color(0xFF9AA69D)
 private val Line = Color(0xFF29332D)
 
-data class Exercise(val name:String,val muscle:String,val level:String,val sets:Int,val reps:String,val tip:String,val icon:String,val imageUrl:String?=null,val equipment:String="Bodyweight",val instructions:List<String> = emptyList(),val met:Double=0.0)
+data class Exercise(val name:String,val muscle:String,val level:String,val sets:Int,val reps:String,val tip:String,val icon:String,val imageUrl:String?=null,val equipment:String="Bodyweight",val instructions:List<String> = emptyList(),val met:Double=0.0,val imageStartUrl:String?=null,val imagePeakUrl:String?=null)
 private val exercises = listOf(
  Exercise("Push-ups","Chest • Triceps","Beginner",3,"8–12","Keep your body straight. Lower with control.","💪"),
  Exercise("Incline push-ups","Chest • Shoulders","Beginner",3,"10–15","Use a stable raised surface.","🏋️"),
@@ -110,6 +110,30 @@ private fun loadRepDbExercises(context:Context):List<Exercise> = try {
   }
  }
 } catch (_:Exception) { emptyList() }
+
+private fun loadExtendedExercises(context:Context):List<Exercise> = try {
+ val array=org.json.JSONArray(context.assets.open("exercises_extended.json").bufferedReader().use{it.readText()})
+ buildList {
+  for(i in 0 until array.length()) {
+   val o=array.getJSONObject(i)
+   val name=o.optString("name","").trim()
+   if(name.isBlank()) continue
+   val body=o.optString("body_part",o.optString("category",""))
+   val target=o.optString("target",o.optString("muscle_group",body))
+   val muscle=muscleGroup(body,target)
+   val equipment=o.optString("equipment","body weight").replace("body weight","Bodyweight",true)
+   val steps=o.optJSONObject("instruction_steps")?.optJSONArray("en")
+   val instructionText=o.optJSONObject("instructions")?.optString("en","") ?: ""
+   val instructions=if(steps!=null) buildList { for(j in 0 until steps.length()) add(steps.optString(j)) } else if(instructionText.isNotBlank()) listOf(instructionText) else emptyList()
+   val category=o.optString("category","strength")
+   val reps=if(category=="stretching") "20–30 sec" else "8–12"
+   val level=if(equipment.equals("Bodyweight",true)) "Beginner" else "Intermediate"
+   val icon=when(muscle){"Chest"->"💪";"Back"->"🏋️";"Legs"->"🦵";"Shoulders"->"🔥";"Arms"->"💪";"Glutes"->"⚡";"Cardio"->"🏃";else->"🧘"}
+   add(Exercise(name,muscle,level,3,reps,instructions.firstOrNull() ?: "Use a controlled range of motion.",icon,null,equipment,instructions,0.0))
+  }
+ }
+} catch (_:Exception) { emptyList() }
+
 
 class FitnessDb(context:Context):SQLiteOpenHelper(context,"deron_fitness.db",null,2) {
  override fun onCreate(db:SQLiteDatabase) {
