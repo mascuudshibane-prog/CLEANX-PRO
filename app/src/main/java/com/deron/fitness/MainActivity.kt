@@ -65,7 +65,7 @@ private val exercises = listOf(
  Exercise("High knees","Cardio","Beginner",3,"30 sec","Choose a pace you can control.","🏃")
 )
 data class Meal(val name:String,val calories:Int,val protein:Int,val carbs:Int,val fat:Int)
-data class WorkoutRecord(val id:Long,val title:String,val minutes:Int,val doneAt:Long)
+data class WorkoutRecord(val id:Long,val title:String,val minutes:Int,val doneAt:Long,val sets:Int,val reps:Int,val weightKg:Float)
 
 
 private const val REPDB_ASSET_BASE = "https://cdn.jsdelivr.net/gh/RepDB/exercise-dataset@240f80216db18050f19d9cd8402ca126476d2b96/"
@@ -138,9 +138,9 @@ private fun loadExtendedExercises(context:Context):List<Exercise> = try {
 } catch (_:Exception) { emptyList() }
 
 
-class FitnessDb(context:Context):SQLiteOpenHelper(context,"deron_fitness.db",null,2) {
+class FitnessDb(context:Context):SQLiteOpenHelper(context,"deron_fitness.db",null,3) {
  override fun onCreate(db:SQLiteDatabase) {
-  db.execSQL("CREATE TABLE workouts(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,minutes INTEGER NOT NULL,done_at INTEGER NOT NULL)")
+  db.execSQL("CREATE TABLE workouts(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,minutes INTEGER NOT NULL,done_at INTEGER NOT NULL,sets_done INTEGER NOT NULL DEFAULT 1,reps INTEGER NOT NULL DEFAULT 0,weight_kg REAL NOT NULL DEFAULT 0)")
   db.execSQL("CREATE TABLE weights(id INTEGER PRIMARY KEY AUTOINCREMENT,kg REAL NOT NULL,recorded_at INTEGER NOT NULL)")
   db.execSQL("CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
   db.execSQL("CREATE TABLE meals(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,calories INTEGER NOT NULL,protein INTEGER NOT NULL,carbs INTEGER NOT NULL,fat INTEGER NOT NULL,created_at INTEGER NOT NULL)")
@@ -153,15 +153,20 @@ class FitnessDb(context:Context):SQLiteOpenHelper(context,"deron_fitness.db",nul
    db.execSQL("CREATE TABLE IF NOT EXISTS water(id INTEGER PRIMARY KEY AUTOINCREMENT,ml INTEGER NOT NULL,created_at INTEGER NOT NULL)")
    db.execSQL("CREATE TABLE IF NOT EXISTS measurements(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,value REAL NOT NULL,created_at INTEGER NOT NULL)")
   }
+  if(oldVersion<3) {
+   db.execSQL("ALTER TABLE workouts ADD COLUMN sets_done INTEGER NOT NULL DEFAULT 1")
+   db.execSQL("ALTER TABLE workouts ADD COLUMN reps INTEGER NOT NULL DEFAULT 0")
+   db.execSQL("ALTER TABLE workouts ADD COLUMN weight_kg REAL NOT NULL DEFAULT 0")
+  }
  }
- fun saveWorkout(title:String,minutes:Int) { writableDatabase.insert("workouts",null,ContentValues().apply { put("title",title);put("minutes",minutes.coerceAtLeast(1));put("done_at",System.currentTimeMillis()) }) }
+ fun saveWorkout(title:String,minutes:Int,sets:Int,reps:Int,weightKg:Float) { writableDatabase.insert("workouts",null,ContentValues().apply { put("title",title);put("minutes",minutes.coerceAtLeast(1));put("done_at",System.currentTimeMillis());put("sets_done",sets.coerceIn(1,20));put("reps",reps.coerceIn(0,500));put("weight_kg",weightKg.coerceIn(0f,500f)) }) }
  fun count():Int=scalar("SELECT COUNT(*) FROM workouts")
  fun minutes():Int=scalar("SELECT COALESCE(SUM(minutes),0) FROM workouts")
  fun weekCount():Int=scalar("SELECT COUNT(*) FROM workouts WHERE done_at>=?",arrayOf((System.currentTimeMillis()-7L*86400000L).toString()))
  fun saveWeight(v:Float) { writableDatabase.insert("weights",null,ContentValues().apply { put("kg",v);put("recorded_at",System.currentTimeMillis()) }) }
  fun latestWeight():String=readableDatabase.rawQuery("SELECT kg FROM weights ORDER BY recorded_at DESC LIMIT 1",null).use { if(it.moveToFirst()) it.getFloat(0).toString() else "" }
  fun weightHistory():List<Pair<Long,Float>> = readableDatabase.rawQuery("SELECT recorded_at,kg FROM weights ORDER BY recorded_at DESC LIMIT 12",null).use { c->buildList { while(c.moveToNext()) add(c.getLong(0) to c.getFloat(1)) } }
- fun recentWorkouts():List<WorkoutRecord> = readableDatabase.rawQuery("SELECT id,title,minutes,done_at FROM workouts ORDER BY done_at DESC LIMIT 30",null).use { c->buildList { while(c.moveToNext()) add(WorkoutRecord(c.getLong(0),c.getString(1),c.getInt(2),c.getLong(3))) } }
+ fun recentWorkouts():List<WorkoutRecord> = readableDatabase.rawQuery("SELECT id,title,minutes,done_at,sets_done,reps,weight_kg FROM workouts ORDER BY done_at DESC LIMIT 30",null).use { c->buildList { while(c.moveToNext()) add(WorkoutRecord(c.getLong(0),c.getString(1),c.getInt(2),c.getLong(3),c.getInt(4),c.getInt(5),c.getFloat(6))) } }
  fun deleteWorkout(id:Long) { writableDatabase.delete("workouts","id=?",arrayOf(id.toString())) }
  fun addMeal(m:Meal) { writableDatabase.insert("meals",null,ContentValues().apply { put("name",m.name);put("calories",m.calories);put("protein",m.protein);put("carbs",m.carbs);put("fat",m.fat);put("created_at",System.currentTimeMillis()) }) }
  fun todayMeals():List<Meal> = readableDatabase.rawQuery("SELECT name,calories,protein,carbs,fat FROM meals WHERE created_at>=? ORDER BY created_at DESC",arrayOf(dayStart().toString())).use { c->buildList { while(c.moveToNext()) add(Meal(c.getString(0),c.getInt(1),c.getInt(2),c.getInt(3),c.getInt(4))) } }
@@ -205,7 +210,7 @@ class MainActivity:ComponentActivity() {
   }) { p ->
    Column(Modifier.fillMaxSize().padding(p).padding(horizontal=16.dp)) {
     if(activeExercise!=null) {
-     SessionScreen(activeExercise!!,elapsed,running,{running=!running},{running=false;elapsed=0},{db.saveWorkout(activeExercise!!.name,(elapsed/60).coerceAtLeast(1));activeExercise=null;running=false;elapsed=0;refresh++})
+     SessionScreen(activeExercise!!,elapsed,running,{running=!running},{running=false;elapsed=0},{sets,reps,load -> db.saveWorkout(activeExercise!!.name,(elapsed/60).coerceAtLeast(1),sets,reps,load);activeExercise=null;running=false;elapsed=0;refresh++})
     } else when(tab) {
      "Home"->HomeScreen(name,goal,db,refresh,{tab="Plan"},{tab="Exercises"})
      "Plan"->PlanScreen({activeExercise=it;elapsed=0;running=false})
@@ -305,7 +310,7 @@ class MainActivity:ComponentActivity() {
  }
 }
 
-@Composable fun SessionScreen(e:Exercise,elapsed:Int,running:Boolean,toggle:()->Unit,reset:()->Unit,finish:()->Unit) {
+@Composable fun SessionScreen(e:Exercise,elapsed:Int,running:Boolean,toggle:()->Unit,reset:()->Unit,finish:(Int,Int,Float)->Unit) {
  var showPeak by remember(e.name) { mutableStateOf(false) }
  LaunchedEffect(e.imageStartUrl,e.imagePeakUrl) {
   if(!e.imageStartUrl.isNullOrBlank() && !e.imagePeakUrl.isNullOrBlank()) {
