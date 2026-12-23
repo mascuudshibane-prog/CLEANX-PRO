@@ -1,7 +1,7 @@
 name: Build DERON FITNESS APK
 on:
   push:
-    branches: [main, deron-fitness-android]
+    branches: [main, deron-fitness-android, deron-complete-coach]
   pull_request:
     branches: [main]
   workflow_dispatch:
