@@ -254,7 +254,7 @@ class MainActivity:ComponentActivity() {
  var muscle by remember { mutableStateOf("All") }
  val groups=listOf("All","Chest","Legs","Core","Back","Shoulders","Arms","Glutes","Cardio")
  val filtered=library.filter { (it.name+" "+it.muscle+" "+it.equipment).contains(query,true) && (muscle=="All" || it.muscle.contains(muscle,true)) }
- Header("MOVE WITH PURPOSE","Exercise library","\${catalog.size} illustrated exercises • \${filtered.size} results")
+ Header("MOVE WITH PURPOSE","Exercise library","${catalog.size} illustrated exercises • ${filtered.size} results")
  OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Search exercise or equipment")},shape=RoundedCornerShape(14.dp))
  Spacer(Modifier.height(8.dp))
  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { groups.take(5).forEach { g->FilterChip(selected=muscle==g,onClick={muscle=g},label={Text(g,fontSize=10.sp)}) } }
@@ -266,7 +266,7 @@ class MainActivity:ComponentActivity() {
     Row(verticalAlignment=Alignment.CenterVertically) {
      if(!e.imageUrl.isNullOrBlank()) AsyncImage(model=e.imageUrl,contentDescription=e.name,modifier=Modifier.size(76.dp).background(Color(0xFF263322),RoundedCornerShape(12.dp)),contentScale=ContentScale.Crop)
      else Box(Modifier.size(76.dp).background(Color(0xFF263322),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center){Text(e.icon,fontSize=27.sp)}
-     Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text(e.name,fontWeight=FontWeight.Bold,fontSize=15.sp);Text(e.muscle+" • "+e.equipment,color=Muted,fontSize=11.sp);Text("\${e.level} • \${e.sets} sets • \${e.reps}",color=Lime,fontSize=10.sp)}
+     Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text(e.name,fontWeight=FontWeight.Bold,fontSize=15.sp);Text(e.muscle+" • "+e.equipment,color=Muted,fontSize=11.sp);Text("${e.level} • ${e.sets} sets • ${e.reps}",color=Lime,fontSize=10.sp)}
     }
     Spacer(Modifier.height(8.dp));Text(e.tip,color=Muted,fontSize=12.sp,maxLines=3)
     TextButton(onClick={start(e)}){Text("VIEW & START  →",color=Lime,fontWeight=FontWeight.Bold)}
@@ -278,10 +278,13 @@ class MainActivity:ComponentActivity() {
 @Composable fun SessionScreen(e:Exercise,elapsed:Int,running:Boolean,toggle:()->Unit,reset:()->Unit,finish:()->Unit) {
  Header("DERON FOCUS SESSION","Stay controlled","One movement at a time. Quality before speed.")
  PanelCard {
-  Text(e.icon,fontSize=42.sp);Text(e.name,fontSize=24.sp,fontWeight=FontWeight.ExtraBold)
-  Text(e.muscle,color=Lime,fontWeight=FontWeight.Bold)
+  if(!e.imageUrl.isNullOrBlank()) AsyncImage(model=e.imageUrl,contentDescription=e.name,modifier=Modifier.fillMaxWidth().height(190.dp).background(Color(0xFF263322),RoundedCornerShape(16.dp)),contentScale=ContentScale.Fit)
+  else Text(e.icon,fontSize=42.sp)
+  Text(e.name,fontSize=24.sp,fontWeight=FontWeight.ExtraBold)
+  Text(e.muscle+" • "+e.equipment,color=Lime,fontWeight=FontWeight.Bold)
   Text("${e.sets} sets • ${e.reps}",color=Muted)
   Spacer(Modifier.height(12.dp));Text(e.tip,fontSize=13.sp)
+  e.instructions.take(6).forEachIndexed { index,step -> Text("${index+1}. $step",fontSize=12.sp,color=Muted,modifier=Modifier.padding(top=6.dp)) }
   Spacer(Modifier.height(18.dp));Text(String.format(Locale.getDefault(),"%02d:%02d",elapsed/60,elapsed%60),fontSize=48.sp,fontWeight=FontWeight.ExtraBold,color=Lime)
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
    Button(onClick=toggle,modifier=Modifier.weight(1f)){Text(if(running)"PAUSE" else "START TIMER")}
