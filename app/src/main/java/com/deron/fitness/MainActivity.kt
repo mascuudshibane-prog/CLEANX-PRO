@@ -256,8 +256,8 @@ class MainActivity:ComponentActivity() {
  if(meals.isEmpty()) Text("No meals recorded today. Add your first meal above.",color=Muted)
  meals.forEach { PanelCard { Text(it.name,fontWeight=FontWeight.Bold);Text("${it.calories} kcal • P ${it.protein}g • C ${it.carbs}g • F ${it.fat}g",color=Muted,fontSize=12.sp) } }
 }
-@Composable fun NutrientField(label:String,value:String,onChange:(String)->Unit) {
- OutlinedTextField(value=value,onValueChange=onChange,modifier=Modifier.weight(1f),label={Text(label,fontSize=10.sp)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+@Composable fun NutrientField(label:String,value:String,onChange:(String)->Unit,modifier:Modifier=Modifier) {
+ OutlinedTextField(value=value,onValueChange=onChange,modifier=modifier,label={Text(label,fontSize=10.sp)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
 }
 
 @Composable fun ProgressScreen(db:FitnessDb,refresh:Int) {
