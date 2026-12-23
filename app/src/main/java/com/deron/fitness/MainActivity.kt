@@ -312,6 +312,9 @@ class MainActivity:ComponentActivity() {
 
 @Composable fun SessionScreen(e:Exercise,elapsed:Int,running:Boolean,toggle:()->Unit,reset:()->Unit,finish:(Int,Int,Float)->Unit) {
  var showPeak by remember(e.name) { mutableStateOf(false) }
+ var setInput by remember(e.name) { mutableStateOf(e.sets.toString()) }
+ var repInput by remember(e.name) { mutableStateOf(e.reps.substringBefore("–").filter{it.isDigit()}.ifBlank{"12"}) }
+ var loadInput by remember(e.name) { mutableStateOf("0") }
  LaunchedEffect(e.imageStartUrl,e.imagePeakUrl) {
   if(!e.imageStartUrl.isNullOrBlank() && !e.imagePeakUrl.isNullOrBlank()) {
    while(true) { delay(950); showPeak=!showPeak }
@@ -330,12 +333,19 @@ class MainActivity:ComponentActivity() {
   Text("${e.sets} sets • ${e.reps}",color=Muted)
   Spacer(Modifier.height(12.dp));Text(e.tip,fontSize=13.sp)
   e.instructions.take(6).forEachIndexed { index,step -> Text("${index+1}. $step",fontSize=12.sp,color=Muted,modifier=Modifier.padding(top=6.dp)) }
+  Spacer(Modifier.height(14.dp))
+  Text("LOG YOUR SETS",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
+  Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+   OutlinedTextField(value=setInput,onValueChange={setInput=it.filter{ch->ch.isDigit()}.take(2)},modifier=Modifier.weight(1f),label={Text("Sets")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+   OutlinedTextField(value=repInput,onValueChange={repInput=it.filter{ch->ch.isDigit()}.take(3)},modifier=Modifier.weight(1f),label={Text("Reps/sec")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+   OutlinedTextField(value=loadInput,onValueChange={loadInput=it.filter{ch->ch.isDigit()||ch=='.'}.take(6)},modifier=Modifier.weight(1f),label={Text("Load kg")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+  }
   Spacer(Modifier.height(18.dp));Text(String.format(Locale.getDefault(),"%02d:%02d",elapsed/60,elapsed%60),fontSize=48.sp,fontWeight=FontWeight.ExtraBold,color=Lime)
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
    Button(onClick=toggle,modifier=Modifier.weight(1f)){Text(if(running)"PAUSE" else "START TIMER")}
    OutlinedButton(onClick=reset){Text("RESET")}
   }
-  Spacer(Modifier.height(8.dp));ActionButton("COMPLETE SESSION",finish)
+  Spacer(Modifier.height(8.dp));ActionButton("SAVE WORKOUT",{finish(setInput.toIntOrNull()?.coerceIn(1,20)?:1,repInput.toIntOrNull()?.coerceIn(0,500)?:0,loadInput.toFloatOrNull()?.coerceIn(0f,500f)?:0f)})
  }
  Spacer(Modifier.height(12.dp));Text("Stop if you feel pain, dizziness or unusual shortness of breath. Rest between sets.",color=Muted,fontSize=12.sp)
 }
@@ -401,6 +411,7 @@ class MainActivity:ComponentActivity() {
   PanelCard {
    Text(record.title,fontWeight=FontWeight.Bold)
    Text("${SimpleDateFormat("dd MMM yyyy • HH:mm",Locale.getDefault()).format(Date(record.doneAt))}  •  ${record.minutes} min",color=Muted,fontSize=11.sp)
+   Text("${record.sets} sets × ${record.reps} reps • ${record.weightKg} kg",color=Lime,fontSize=11.sp)
   }
  }
 }
