@@ -53,11 +53,13 @@ private val Muted=Color(0xFF9AA69D)
 private val Line=Color(0xFF29332D)
 
 data class Meal(val name:String,val calories:Int,val protein:Int,val carbs:Int,val fat:Int)
-data class WorkoutRecord(val id:Long,val title:String,val minutes:Int,val exerciseCount:Int,val date:Long)
+data class WorkoutSet(val exerciseName:String,val setNumber:Int,val reps:Int,val weightKg:Float)
+data class WorkoutRecord(val id:Long,val title:String,val minutes:Int,val exerciseCount:Int,val date:Long,val totalSets:Int,val volumeKgReps:Double)
 
-class FitnessDb(context:Context):SQLiteOpenHelper(context,"deron_fitness.db",null,3) {
+class FitnessDb(context:Context):SQLiteOpenHelper(context,"deron_fitness.db",null,4) {
  override fun onCreate(db:SQLiteDatabase) {
   db.execSQL("CREATE TABLE workouts(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,minutes INTEGER NOT NULL,exercise_count INTEGER NOT NULL DEFAULT 1,done_at INTEGER NOT NULL)")
+  db.execSQL("CREATE TABLE workout_sets(id INTEGER PRIMARY KEY AUTOINCREMENT,workout_id INTEGER NOT NULL,exercise_name TEXT NOT NULL,set_number INTEGER NOT NULL,reps INTEGER NOT NULL,weight_kg REAL NOT NULL,logged_at INTEGER NOT NULL)")
   db.execSQL("CREATE TABLE weights(id INTEGER PRIMARY KEY AUTOINCREMENT,kg REAL NOT NULL,recorded_at INTEGER NOT NULL)")
   db.execSQL("CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
   db.execSQL("CREATE TABLE meals(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,calories INTEGER NOT NULL,protein INTEGER NOT NULL,carbs INTEGER NOT NULL,fat INTEGER NOT NULL,created_at INTEGER NOT NULL)")
@@ -71,12 +73,21 @@ class FitnessDb(context:Context):SQLiteOpenHelper(context,"deron_fitness.db",nul
    db.execSQL("CREATE TABLE IF NOT EXISTS measurements(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,value REAL NOT NULL,created_at INTEGER NOT NULL)")
   }
   if(oldVersion<3) db.execSQL("ALTER TABLE workouts ADD COLUMN exercise_count INTEGER NOT NULL DEFAULT 1")
+  if(oldVersion<4) db.execSQL("CREATE TABLE IF NOT EXISTS workout_sets(id INTEGER PRIMARY KEY AUTOINCREMENT,workout_id INTEGER NOT NULL,exercise_name TEXT NOT NULL,set_number INTEGER NOT NULL,reps INTEGER NOT NULL,weight_kg REAL NOT NULL,logged_at INTEGER NOT NULL)")
  }
- fun saveWorkout(title:String,minutes:Int,exerciseCount:Int) { writableDatabase.insert("workouts",null,ContentValues().apply { put("title",title.take(220));put("minutes",minutes.coerceAtLeast(1));put("exercise_count",exerciseCount.coerceAtLeast(1));put("done_at",System.currentTimeMillis()) }) }
+ fun saveWorkout(title:String,minutes:Int,exerciseCount:Int,sets:List<WorkoutSet>) {
+  val db=writableDatabase
+  db.beginTransaction()
+  try {
+   val workoutId=db.insert("workouts",null,ContentValues().apply { put("title",title.take(220));put("minutes",minutes.coerceAtLeast(1));put("exercise_count",exerciseCount.coerceAtLeast(1));put("done_at",System.currentTimeMillis()) })
+   sets.forEach { set -> db.insert("workout_sets",null,ContentValues().apply { put("workout_id",workoutId);put("exercise_name",set.exerciseName.take(180));put("set_number",set.setNumber.coerceIn(1,20));put("reps",set.reps.coerceIn(0,500));put("weight_kg",set.weightKg.coerceIn(0f,500f));put("logged_at",System.currentTimeMillis()) }) }
+   db.setTransactionSuccessful()
+  } finally { db.endTransaction() }
+ }
  fun count():Int=scalar("SELECT COUNT(*) FROM workouts")
  fun minutes():Int=scalar("SELECT COALESCE(SUM(minutes),0) FROM workouts")
  fun weekCount():Int=scalar("SELECT COUNT(*) FROM workouts WHERE done_at>=?",arrayOf((System.currentTimeMillis()-7L*86400000L).toString()))
- fun workoutHistory():List<WorkoutRecord> = readableDatabase.rawQuery("SELECT id,title,minutes,exercise_count,done_at FROM workouts ORDER BY done_at DESC LIMIT 50",null).use { c->buildList { while(c.moveToNext()) add(WorkoutRecord(c.getLong(0),c.getString(1),c.getInt(2),c.getInt(3),c.getLong(4))) } }
+ fun workoutHistory():List<WorkoutRecord> = readableDatabase.rawQuery("SELECT w.id,w.title,w.minutes,w.exercise_count,w.done_at,(SELECT COUNT(*) FROM workout_sets s WHERE s.workout_id=w.id),(SELECT COALESCE(SUM(s.reps*s.weight_kg),0) FROM workout_sets s WHERE s.workout_id=w.id) FROM workouts w ORDER BY w.done_at DESC LIMIT 50",null).use { c->buildList { while(c.moveToNext()) add(WorkoutRecord(c.getLong(0),c.getString(1),c.getInt(2),c.getInt(3),c.getLong(4),c.getInt(5),c.getDouble(6))) } }
  fun saveWeight(v:Float) { writableDatabase.insert("weights",null,ContentValues().apply { put("kg",v);put("recorded_at",System.currentTimeMillis()) }) }
  fun latestWeight():String=readableDatabase.rawQuery("SELECT kg FROM weights ORDER BY recorded_at DESC LIMIT 1",null).use { if(it.moveToFirst()) it.getFloat(0).toString() else "" }
  fun weightHistory():List<Pair<Long,Float>> = readableDatabase.rawQuery("SELECT recorded_at,kg FROM weights ORDER BY recorded_at DESC LIMIT 12",null).use { c->buildList { while(c.moveToNext()) add(c.getLong(0) to c.getFloat(1)) } }
@@ -117,16 +128,17 @@ class MainActivity:ComponentActivity() {
  var running by remember{mutableStateOf(false)}
  var currentIndex by remember{mutableIntStateOf(0)}
  var completedSets by remember{mutableIntStateOf(0)}
+ var pendingSets by remember{mutableStateOf<List<WorkoutSet>>(emptyList())}
  var restRemaining by remember{mutableIntStateOf(0)}
  var refresh by remember{mutableIntStateOf(0)}
  LaunchedEffect(running){while(running){delay(1000);elapsed++}}
  LaunchedEffect(restRemaining){if(restRemaining>0){delay(1000);restRemaining--}}
  fun updatePlan(ids:List<String>){planIds=ids.distinct();db.setSetting("plan",planIds.joinToString("|"))}
- fun beginSession(items:List<Exercise>){if(items.isNotEmpty()){sessionPlan=items;activeSession=true;elapsed=0;running=true;currentIndex=0;completedSets=0;restRemaining=0;selected=null}}
+ fun beginSession(items:List<Exercise>){if(items.isNotEmpty()){sessionPlan=items;activeSession=true;elapsed=0;running=true;currentIndex=0;completedSets=0;pendingSets=emptyList();restRemaining=0;selected=null}}
  fun finishSession(){
   if(sessionPlan.isNotEmpty()){
    val title=if(sessionPlan.size==1) sessionPlan.first().name else sessionPlan.take(3).joinToString(" + "){it.name}+(if(sessionPlan.size>3) " + "+(sessionPlan.size-3)+" more" else "")
-   db.saveWorkout(title,elapsedMinutes(elapsed),sessionPlan.size);refresh++
+   db.saveWorkout(title,elapsedMinutes(elapsed),sessionPlan.size,pendingSets);refresh++
   }
   running=false;activeSession=false;restRemaining=0
  }
@@ -144,7 +156,7 @@ class MainActivity:ComponentActivity() {
      activeSession->{
       val current=sessionPlan.getOrNull(currentIndex)
       if(current!=null) SessionScreen(current,currentIndex,sessionPlan.size,elapsed,running,completedSets,restRemaining,{running=!running},
-       {completedSets++;restRemaining=60;if(completedSets>=current.sets.coerceIn(1,8)&&currentIndex<sessionPlan.lastIndex){currentIndex++;completedSets=0}},
+       {reps,load->pendingSets=pendingSets+WorkoutSet(current.name,completedSets+1,reps,load);completedSets++;restRemaining=60;if(completedSets>=current.sets.coerceIn(1,8)&&currentIndex<sessionPlan.lastIndex){currentIndex++;completedSets=0}},
        {restRemaining=0},{if(currentIndex<sessionPlan.lastIndex){currentIndex++;completedSets=0;restRemaining=0}else finishSession()},{finishSession()})
       else finishSession()
      }
@@ -260,7 +272,7 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
   PanelCard{Text("TRAINING GUIDANCE",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp);Text("Start with a manageable load. Keep every repetition controlled. Rest between sets and stop if your form breaks down.",color=Color.White,fontSize=13.sp,modifier=Modifier.padding(top=8.dp))}
   Spacer(Modifier.height(12.dp));ActionButton(if(inPlan)"REMOVE FROM PLAN" else "ADD TO WORKOUT PLAN",onAdd)
   Spacer(Modifier.height(8.dp));ActionButton("START THIS EXERCISE",onStart)
-  Text("Animated demonstrations load from a public CDN. Internet is needed for GIFs. Exercise details and tracking remain available offline.",color=Muted,fontSize=10.sp,modifier=Modifier.padding(vertical=12.dp))
+  Text("Illustrations load from a pinned CDN. Internet is needed for images. Some movements animate between two licensed poses.",color=Muted,fontSize=10.sp,modifier=Modifier.padding(vertical=12.dp))
   Spacer(Modifier.height(80.dp))
  }
 }
@@ -283,7 +295,7 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
  }
 }
 
-@Composable fun SessionScreen(exercise:Exercise,index:Int,total:Int,elapsed:Int,running:Boolean,doneSets:Int,rest:Int,onToggle:()->Unit,onSetDone:()->Unit,onSkipRest:()->Unit,onNext:()->Unit,onFinish:()->Unit){
+@Composable fun SessionScreen(exercise:Exercise,index:Int,total:Int,elapsed:Int,running:Boolean,doneSets:Int,rest:Int,onToggle:()->Unit,onSetDone:(Int,Float)->Unit,onSkipRest:()->Unit,onNext:()->Unit,onFinish:()->Unit){
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally){
   Text("DERON • FOCUS SESSION",color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
   Text("Exercise "+(index+1)+" of "+total,color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=8.dp))
@@ -292,9 +304,20 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
   Text(formatClock(elapsed),color=Lime,fontSize=44.sp,fontWeight=FontWeight.ExtraBold)
   Text(if(running)"SESSION RUNNING" else "SESSION PAUSED",color=Muted,fontSize=10.sp)
   Spacer(Modifier.height(18.dp))
-  PanelCard{Text("SETS",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp);Text(doneSets.toString()+" / "+exercise.sets.coerceIn(1,8)+" completed",fontSize=22.sp,fontWeight=FontWeight.Bold);LinearProgressIndicator(progress={doneSets.toFloat()/exercise.sets.coerceIn(1,8).toFloat()},modifier=Modifier.fillMaxWidth().padding(top=8.dp),color=Lime,trackColor=Line);Text("Target: "+exercise.reps,color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=8.dp))}
+  var repsInput by remember(exercise.id,index){mutableStateOf(exercise.reps.substringBefore("–").filter{it.isDigit()}.ifBlank{"10"})}
+  var weightInput by remember(exercise.id,index){mutableStateOf("0")}
+  PanelCard{
+   Text("SETS",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
+   Text(doneSets.toString()+" / "+exercise.sets.coerceIn(1,8)+" completed",fontSize=22.sp,fontWeight=FontWeight.Bold)
+   LinearProgressIndicator(progress={doneSets.toFloat()/exercise.sets.coerceIn(1,8).toFloat()},modifier=Modifier.fillMaxWidth().padding(top=8.dp),color=Lime,trackColor=Line)
+   Text("Target: "+exercise.reps,color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=8.dp))
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.padding(top=8.dp)){
+    OutlinedTextField(value=repsInput,onValueChange={repsInput=it.filter{ch->ch.isDigit()}.take(3)},modifier=Modifier.weight(1f),label={Text("Reps / sec")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+    OutlinedTextField(value=weightInput,onValueChange={weightInput=it.filter{ch->ch.isDigit()||ch=='.'}.take(6)},modifier=Modifier.weight(1f),label={Text("Load kg")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+   }
+  }
   if(rest>0){Spacer(Modifier.height(12.dp));PanelCard{Text("REST TIMER",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp);Text(rest.toString()+"s remaining",fontSize=22.sp,fontWeight=FontWeight.Bold);TextButton(onClick=onSkipRest){Text("SKIP REST",color=Lime)}}}
-  Spacer(Modifier.height(12.dp));ActionButton("MARK SET COMPLETE",onSetDone,enabled=rest==0)
+  Spacer(Modifier.height(12.dp));ActionButton("MARK SET COMPLETE",{onSetDone(repsInput.toIntOrNull()?.coerceIn(0,500)?:0,weightInput.toFloatOrNull()?.coerceIn(0f,500f)?:0f)},enabled=rest==0)
   Spacer(Modifier.height(8.dp));OutlinedButton(onClick=onToggle,modifier=Modifier.fillMaxWidth()){Text(if(running)"PAUSE TIMER" else "RESUME TIMER")}
   Spacer(Modifier.height(8.dp));OutlinedButton(onClick=onNext,modifier=Modifier.fillMaxWidth()){Text(if(index<total-1)"NEXT EXERCISE" else "FINISH SESSION")}
   TextButton(onClick=onFinish){Text("END WORKOUT",color=Color(0xFFFF8B80))}
@@ -351,7 +374,7 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
   }
   Header("YOUR TRAINING","Workout history")
   if(history.isEmpty())Text("Your completed workouts will appear here.",color=Muted)
-  history.forEach{w->PanelCard{Text(w.title,color=Color.White,fontWeight=FontWeight.Bold);Text(w.minutes.toString()+" min • "+w.exerciseCount+" exercises • "+SimpleDateFormat("dd MMM yyyy, HH:mm",Locale.getDefault()).format(Date(w.date)),color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=4.dp))}}
+  history.forEach{w->PanelCard{Text(w.title,color=Color.White,fontWeight=FontWeight.Bold);Text(w.minutes.toString()+" min • "+w.exerciseCount+" exercises • "+w.totalSets+" sets • "+w.volumeKgReps.toInt()+" kg-reps",color=Lime,fontSize=11.sp,modifier=Modifier.padding(top=4.dp));Text(SimpleDateFormat("dd MMM yyyy, HH:mm",Locale.getDefault()).format(Date(w.date)),color=Muted,fontSize=10.sp,modifier=Modifier.padding(top=3.dp))}}
   Spacer(Modifier.height(90.dp))
  }
 }
