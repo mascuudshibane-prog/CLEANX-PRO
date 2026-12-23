@@ -11,6 +11,7 @@
 - Pinned revision: e54213fddbff4979da0af7546048b2743e4521f9
 - The exercise metadata, dataset structure and instruction text are covered by the source repository's MIT license.
 - Copyright: Copyright (c) 2026 Hasan Emir Yıldırım.
+- Full MIT terms for this data are included in `LICENSE-EXERCISE-DATA.md`.
 - The source repository's Gym visual images and GIFs are excluded. DERON does not bundle or use those media files.
 
 ## 708 exercise illustrations
