@@ -11,20 +11,6 @@ create table if not exists public.profiles (
 );
 
 
-create or replace function public.handle_new_deron_user()
-returns trigger language plpgsql security definer set search_path=public
-as $
-begin
-  insert into public.profiles(id,display_name,role)
-  values(new.id,coalesce(new.raw_user_meta_data->>'name',''), 'user')
-  on conflict(id) do nothing;
-  return new;
-end;
-$;
-drop trigger if exists on_deron_auth_user_created on auth.users;
-create trigger on_deron_auth_user_created
-after insert on auth.users
-for each row execute procedure public.handle_new_deron_user();
 
 create table if not exists public.app_config (
   id integer primary key default 1 check (id = 1),
@@ -102,10 +88,6 @@ create table if not exists public.exercise_translations (
   updated_at timestamptz not null default now()
 );
 
-create or replace function public.is_deron_admin()
-returns boolean language sql stable security definer set search_path=public
-as $$ select exists(select 1 from public.profiles where id=auth.uid() and role='admin'); $$;
-
 alter table public.profiles enable row level security;
 alter table public.app_config enable row level security;
 alter table public.user_devices enable row level security;
@@ -117,7 +99,7 @@ alter table public.user_progress enable row level security;
 alter table public.exercise_translations enable row level security;
 
 drop policy if exists "profile self or admin read" on public.profiles;
-create policy "profile self or admin read" on public.profiles for select to authenticated using(id=auth.uid() or public.is_deron_admin());
+create policy "profile self or admin read" on public.profiles for select to authenticated using(id=auth.uid() or exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin'));
 drop policy if exists "profile self update" on public.profiles;
 create policy "profile self update" on public.profiles for update to authenticated using(id=auth.uid()) with check(id=auth.uid() and role='user');
 drop policy if exists "profile create self" on public.profiles;
@@ -126,30 +108,30 @@ create policy "profile create self" on public.profiles for insert to authenticat
 drop policy if exists "app config readable" on public.app_config;
 create policy "app config readable" on public.app_config for select to anon,authenticated using(true);
 drop policy if exists "app config admin update" on public.app_config;
-create policy "app config admin update" on public.app_config for update to authenticated using(public.is_deron_admin()) with check(public.is_deron_admin());
+create policy "app config admin update" on public.app_config for update to authenticated using(exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin')) with check(exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin'));
 
 drop policy if exists "devices self manage" on public.user_devices;
 create policy "devices self manage" on public.user_devices for all to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
 
 drop policy if exists "notifications visible to target" on public.notifications;
-create policy "notifications visible to target" on public.notifications for select to authenticated using(user_id is null or user_id=auth.uid() or public.is_deron_admin());
+create policy "notifications visible to target" on public.notifications for select to authenticated using(user_id is null or user_id=auth.uid() or exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin'));
 drop policy if exists "admin notification insert" on public.notifications;
-create policy "admin notification insert" on public.notifications for insert to authenticated with check(public.is_deron_admin() and created_by=auth.uid());
+create policy "admin notification insert" on public.notifications for insert to authenticated with check(exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin') and created_by=auth.uid());
 
 drop policy if exists "notification reads self" on public.notification_reads;
 create policy "notification reads self" on public.notification_reads for all to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
 
 drop policy if exists "workouts own or admin" on public.workout_sessions;
-create policy "workouts own or admin" on public.workout_sessions for all to authenticated using(user_id=auth.uid() or public.is_deron_admin()) with check(user_id=auth.uid() or public.is_deron_admin());
+create policy "workouts own or admin" on public.workout_sessions for all to authenticated using(user_id=auth.uid() or exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin')) with check(user_id=auth.uid() or exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin'));
 drop policy if exists "sets own or admin" on public.workout_set_logs;
-create policy "sets own or admin" on public.workout_set_logs for all to authenticated using(user_id=auth.uid() or public.is_deron_admin()) with check(user_id=auth.uid() or public.is_deron_admin());
+create policy "sets own or admin" on public.workout_set_logs for all to authenticated using(user_id=auth.uid() or exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin')) with check(user_id=auth.uid() or exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin'));
 drop policy if exists "progress own or admin" on public.user_progress;
-create policy "progress own or admin" on public.user_progress for all to authenticated using(user_id=auth.uid() or public.is_deron_admin()) with check(user_id=auth.uid() or public.is_deron_admin());
+create policy "progress own or admin" on public.user_progress for all to authenticated using(user_id=auth.uid() or exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin')) with check(user_id=auth.uid() or exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin'));
 
 drop policy if exists "exercise translations readable" on public.exercise_translations;
 create policy "exercise translations readable" on public.exercise_translations for select to anon,authenticated using(true);
 drop policy if exists "admin manages exercise translations" on public.exercise_translations;
-create policy "admin manages exercise translations" on public.exercise_translations for all to authenticated using(public.is_deron_admin()) with check(public.is_deron_admin());
+create policy "admin manages exercise translations" on public.exercise_translations for all to authenticated using(exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin')) with check(exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin'));
 
 grant select on public.app_config, public.exercise_translations to anon,authenticated;
 grant select,insert,update on public.profiles to authenticated;
