@@ -11,131 +11,293 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private val Ink = Color(0xFF090D0B)
 private val Panel = Color(0xFF151C18)
 private val Lime = Color(0xFFB8F34A)
 private val Muted = Color(0xFF9AA69D)
-data class Exercise(val name:String,val muscle:String,val sets:String,val reps:String,val tip:String,val icon:String)
+private val Line = Color(0xFF29332D)
+
+data class Exercise(val name:String,val muscle:String,val level:String,val sets:Int,val reps:String,val tip:String,val icon:String)
 private val exercises = listOf(
- Exercise("Push-ups","Chest • Triceps","3 sets","8–12 reps","Keep your body straight and lower with control.","💪"),
- Exercise("Bodyweight squats","Legs • Glutes","3 sets","12–15 reps","Keep heels down and knees aligned.","🦵"),
- Exercise("Forearm plank","Core • Abs","3 sets","20–40 sec","Keep hips level and breathe normally.","🔥"),
- Exercise("Reverse lunges","Legs • Glutes","3 sets","8 each leg","Step back carefully and keep your torso steady.","🏃"),
- Exercise("Glute bridge","Glutes • Core","3 sets","12 reps","Lift hips without arching your lower back.","⚡"),
- Exercise("Bird dog","Back • Core","2 sets","10 each side","Move slowly and avoid twisting your hips.","🧘"),
- Exercise("Mountain climbers","Full body","3 sets","20 total","Keep shoulders over hands and move at your pace.","🏋️"),
- Exercise("Calf raises","Calves","3 sets","15 reps","Pause briefly at the top of each repetition.","👟")
+ Exercise("Push-ups","Chest • Triceps","Beginner",3,"8–12","Keep your body straight. Lower with control.","💪"),
+ Exercise("Incline push-ups","Chest • Shoulders","Beginner",3,"10–15","Use a stable raised surface.","🏋️"),
+ Exercise("Diamond push-ups","Triceps • Chest","Advanced",3,"6–10","Keep hands close and elbows controlled.","🔥"),
+ Exercise("Bodyweight squats","Quads • Glutes","Beginner",3,"12–15","Keep heels down and knees aligned.","🦵"),
+ Exercise("Reverse lunges","Quads • Glutes","Beginner",3,"8 each leg","Step back carefully and stay balanced.","🚶"),
+ Exercise("Glute bridge","Glutes • Core","Beginner",3,"12–15","Lift hips without arching your back.","⚡"),
+ Exercise("Calf raises","Calves","Beginner",3,"15–20","Pause at the top of every repetition.","👟"),
+ Exercise("Forearm plank","Core • Abs","Beginner",3,"20–40 sec","Keep hips level and breathe normally.","🔥"),
+ Exercise("Dead bug","Core","Beginner",3,"10 each side","Move slowly and keep your lower back steady.","🧘"),
+ Exercise("Mountain climbers","Full body","Intermediate",3,"20 total","Keep shoulders over hands.","🏃"),
+ Exercise("Bird dog","Back • Core","Beginner",2,"10 each side","Avoid twisting your hips.","🐕"),
+ Exercise("Pike push-ups","Shoulders • Triceps","Intermediate",3,"6–10","Keep your head movement controlled.","💪"),
+ Exercise("Superman hold","Back","Beginner",3,"15–25 sec","Lift gently. Do not force your lower back.","🦸"),
+ Exercise("Wall sit","Quads","Beginner",3,"20–45 sec","Keep knees comfortable and aligned.","🧱"),
+ Exercise("High knees","Cardio","Beginner",3,"30 sec","Choose a pace you can control.","🏃")
 )
-class FitnessDb(context:Context):SQLiteOpenHelper(context,"deron_fitness.db",null,1) {
+data class Meal(val name:String,val calories:Int,val protein:Int,val carbs:Int,val fat:Int)
+
+class FitnessDb(context:Context):SQLiteOpenHelper(context,"deron_fitness.db",null,2) {
  override fun onCreate(db:SQLiteDatabase) {
   db.execSQL("CREATE TABLE workouts(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,minutes INTEGER NOT NULL,done_at INTEGER NOT NULL)")
   db.execSQL("CREATE TABLE weights(id INTEGER PRIMARY KEY AUTOINCREMENT,kg REAL NOT NULL,recorded_at INTEGER NOT NULL)")
   db.execSQL("CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
+  db.execSQL("CREATE TABLE meals(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,calories INTEGER NOT NULL,protein INTEGER NOT NULL,carbs INTEGER NOT NULL,fat INTEGER NOT NULL,created_at INTEGER NOT NULL)")
+  db.execSQL("CREATE TABLE water(id INTEGER PRIMARY KEY AUTOINCREMENT,ml INTEGER NOT NULL,created_at INTEGER NOT NULL)")
+  db.execSQL("CREATE TABLE measurements(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,value REAL NOT NULL,created_at INTEGER NOT NULL)")
  }
- override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int) {}
- fun saveWorkout() { writableDatabase.insert("workouts",null,ContentValues().apply { put("title","Home strength");put("minutes",20);put("done_at",System.currentTimeMillis()) }) }
- fun count():Int=readableDatabase.rawQuery("SELECT COUNT(*) FROM workouts",null).use { if(it.moveToFirst()) it.getInt(0) else 0 }
- fun minutes():Int=readableDatabase.rawQuery("SELECT COALESCE(SUM(minutes),0) FROM workouts",null).use { if(it.moveToFirst()) it.getInt(0) else 0 }
+ override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int) {
+  if(oldVersion<2) {
+   db.execSQL("CREATE TABLE IF NOT EXISTS meals(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,calories INTEGER NOT NULL,protein INTEGER NOT NULL,carbs INTEGER NOT NULL,fat INTEGER NOT NULL,created_at INTEGER NOT NULL)")
+   db.execSQL("CREATE TABLE IF NOT EXISTS water(id INTEGER PRIMARY KEY AUTOINCREMENT,ml INTEGER NOT NULL,created_at INTEGER NOT NULL)")
+   db.execSQL("CREATE TABLE IF NOT EXISTS measurements(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,value REAL NOT NULL,created_at INTEGER NOT NULL)")
+  }
+ }
+ fun saveWorkout(title:String,minutes:Int) { writableDatabase.insert("workouts",null,ContentValues().apply { put("title",title);put("minutes",minutes.coerceAtLeast(1));put("done_at",System.currentTimeMillis()) }) }
+ fun count():Int=scalar("SELECT COUNT(*) FROM workouts")
+ fun minutes():Int=scalar("SELECT COALESCE(SUM(minutes),0) FROM workouts")
+ fun weekCount():Int=scalar("SELECT COUNT(*) FROM workouts WHERE done_at>=?",arrayOf((System.currentTimeMillis()-7L*86400000L).toString()))
  fun saveWeight(v:Float) { writableDatabase.insert("weights",null,ContentValues().apply { put("kg",v);put("recorded_at",System.currentTimeMillis()) }) }
  fun latestWeight():String=readableDatabase.rawQuery("SELECT kg FROM weights ORDER BY recorded_at DESC LIMIT 1",null).use { if(it.moveToFirst()) it.getFloat(0).toString() else "" }
- fun setting(k:String,d:String):String=readableDatabase.rawQuery("SELECT value FROM settings WHERE key=?",arrayOf(k)).use { if(it.moveToFirst()) it.getString(0) else d }
+ fun weightHistory():List<Pair<Long,Float>> = readableDatabase.rawQuery("SELECT recorded_at,kg FROM weights ORDER BY recorded_at DESC LIMIT 12",null).use { c->buildList { while(c.moveToNext()) add(c.getLong(0) to c.getFloat(1)) } }
+ fun addMeal(m:Meal) { writableDatabase.insert("meals",null,ContentValues().apply { put("name",m.name);put("calories",m.calories);put("protein",m.protein);put("carbs",m.carbs);put("fat",m.fat);put("created_at",System.currentTimeMillis()) }) }
+ fun todayMeals():List<Meal> = readableDatabase.rawQuery("SELECT name,calories,protein,carbs,fat FROM meals WHERE created_at>=? ORDER BY created_at DESC",arrayOf(dayStart().toString())).use { c->buildList { while(c.moveToNext()) add(Meal(c.getString(0),c.getInt(1),c.getInt(2),c.getInt(3),c.getInt(4))) } }
+ fun addWater(ml:Int) { writableDatabase.insert("water",null,ContentValues().apply { put("ml",ml);put("created_at",System.currentTimeMillis()) }) }
+ fun todayWater():Int=readableDatabase.rawQuery("SELECT COALESCE(SUM(ml),0) FROM water WHERE created_at>=?",arrayOf(dayStart().toString())).use { if(it.moveToFirst())it.getInt(0) else 0 }
+ fun saveMeasurement(kind:String,value:Float) { writableDatabase.insert("measurements",null,ContentValues().apply { put("kind",kind);put("value",value);put("created_at",System.currentTimeMillis()) }) }
+ fun setting(k:String,d:String):String=readableDatabase.rawQuery("SELECT value FROM settings WHERE key=?",arrayOf(k)).use { if(it.moveToFirst())it.getString(0) else d }
  fun setSetting(k:String,v:String) { writableDatabase.insertWithOnConflict("settings",null,ContentValues().apply { put("key",k);put("value",v) },SQLiteDatabase.CONFLICT_REPLACE) }
+ private fun scalar(sql:String,args:Array<String>?=null):Int=readableDatabase.rawQuery(sql,args).use { if(it.moveToFirst())it.getInt(0) else 0 }
+ private fun dayStart():Long { val c=java.util.Calendar.getInstance();c.set(java.util.Calendar.HOUR_OF_DAY,0);c.set(java.util.Calendar.MINUTE,0);c.set(java.util.Calendar.SECOND,0);c.set(java.util.Calendar.MILLISECOND,0);return c.timeInMillis }
 }
+
 class MainActivity:ComponentActivity() {
  private lateinit var db:FitnessDb
  private val permission=registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
  override fun onCreate(savedInstanceState:Bundle?) {
-  super.onCreate(savedInstanceState); db=FitnessDb(this); WorkoutReminders.schedule(this)
+  super.onCreate(savedInstanceState)
+  db=FitnessDb(this)
+  WorkoutReminders.schedule(this)
   if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
   setContent { DeronApp(db) }
  }
 }
+
 @Composable fun DeronApp(db:FitnessDb) {
- var tab by remember { mutableStateOf("Home") }; var count by remember { mutableIntStateOf(db.count()) }
- var weight by remember { mutableStateOf(db.latestWeight()) }; var name by remember { mutableStateOf(db.setting("name","Athlete")) }
- var active by remember { mutableStateOf(false) }; var running by remember { mutableStateOf(false) }; var seconds by remember { mutableIntStateOf(30) }
- LaunchedEffect(running) { while(running && seconds>0) { delay(1000); seconds-- }; if(seconds==0) running=false }
+ var tab by remember { mutableStateOf("Home") }
+ var refresh by remember { mutableIntStateOf(0) }
+ var name by remember { mutableStateOf(db.setting("name","Athlete")) }
+ var goal by remember { mutableStateOf(db.setting("goal","Build muscle")) }
+ var activeExercise by remember { mutableStateOf<Exercise?>(null) }
+ var elapsed by remember { mutableIntStateOf(0) }
+ var running by remember { mutableStateOf(false) }
+ LaunchedEffect(running) { while(running) { delay(1000); elapsed++ } }
  MaterialTheme(colorScheme=darkColorScheme(primary=Lime,background=Ink,surface=Panel,onPrimary=Ink,onBackground=Color.White,onSurface=Color.White)) {
   Scaffold(containerColor=Ink,bottomBar={
    NavigationBar(containerColor=Panel) {
-    listOf("Home","Workouts","Progress","Profile").forEach { t ->
-     NavigationBarItem(selected=tab==t,onClick={tab=t;active=false},icon={Text(when(t){"Home"->"⌂";"Workouts"->"◉";"Progress"->"▥";else->"●"})},label={Text(t)},colors=NavigationBarItemDefaults.colors(selectedIconColor=Lime,selectedTextColor=Lime,indicatorColor=Color(0xFF29351E),unselectedTextColor=Muted))
+    listOf("Home","Plan","Exercises","Nutrition","Progress","Profile").forEach { t ->
+     NavigationBarItem(selected=tab==t,onClick={tab=t},icon={Text(when(t){"Home"->"⌂";"Plan"->"▣";"Exercises"->"◉";"Nutrition"->"◈";"Progress"->"▥";else->"●"},fontSize=18.sp)},label={Text(t,fontSize=9.sp)},colors=NavigationBarItemDefaults.colors(selectedIconColor=Lime,selectedTextColor=Lime,indicatorColor=Color(0xFF29351E),unselectedTextColor=Muted))
     }
    }
   }) { p ->
-   Column(Modifier.fillMaxSize().padding(p).padding(horizontal=18.dp)) {
-    if(active) Session(seconds,running,{running=!running},{running=false;seconds=30},{db.saveWorkout();count=db.count();active=false;running=false;seconds=30})
-    else when(tab) {
-     "Home"->Home(name,count,db.minutes(),{active=true})
-     "Workouts"->Library({active=true})
-     "Progress"->Progress(weight,{value->weight=value},{weight.toFloatOrNull()?.takeIf { it > 0f }?.let { kg->db.saveWeight(kg);weight=kg.toString() }},count,db.minutes())
-     else->Profile(name,{name=it;db.setSetting("name",it)})
+   Column(Modifier.fillMaxSize().padding(p).padding(horizontal=16.dp)) {
+    if(activeExercise!=null) {
+     SessionScreen(activeExercise!!,elapsed,running,{running=!running},{running=false;elapsed=0},{db.saveWorkout(activeExercise!!.name,(elapsed/60).coerceAtLeast(1));activeExercise=null;running=false;elapsed=0;refresh++})
+    } else when(tab) {
+     "Home"->HomeScreen(name,goal,db,refresh,{tab="Plan"},{tab="Exercises"})
+     "Plan"->PlanScreen({activeExercise=it;elapsed=0;running=false})
+     "Exercises"->ExerciseScreen({activeExercise=it;elapsed=0;running=false})
+     "Nutrition"->NutritionScreen(db,refresh,{refresh++})
+     "Progress"->ProgressScreen(db,refresh)
+     else->ProfileScreen(name,{name=it;db.setSetting("name",it)},goal,{goal=it;db.setSetting("goal",it)},db)
     }
    }
   }
  }
 }
-@Composable fun Header(k:String,t:String) { Spacer(Modifier.height(20.dp));Text(k.uppercase(),color=Lime,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp);Text(t,color=Color.White,fontSize=28.sp,fontWeight=FontWeight.ExtraBold);Spacer(Modifier.height(16.dp)) }
-@Composable fun Stat(label:String,value:String,modifier:Modifier=Modifier) { Card(modifier,colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(16.dp)){Text(label,color=Muted,fontSize=10.sp);Text(value,color=Lime,fontSize=27.sp,fontWeight=FontWeight.Bold)}} }
-@Composable fun Home(name:String,count:Int,minutes:Int,start:()->Unit) {
- Header("DERON FITNESS • HOME TRAINING","Build your strength, $name")
- Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(24.dp)) { Column(Modifier.fillMaxWidth().padding(20.dp)) {
-  Text("TODAY'S PLAN",color=Lime,fontSize=11.sp,fontWeight=FontWeight.Bold);Text("Full Body Starter",fontSize=23.sp,fontWeight=FontWeight.Bold)
-  Text("20 min • Beginner friendly • No equipment",color=Muted);Spacer(Modifier.height(16.dp))
-  Button(onClick=start,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Ink)){Text("START WORKOUT",fontWeight=FontWeight.ExtraBold)}
- } }
- Spacer(Modifier.height(16.dp));Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Stat("WORKOUTS",count.toString(),Modifier.weight(1f));Stat("MINUTES",minutes.toString(),Modifier.weight(1f))}
- Header("YOUR DAILY ROUTINE","Train at home");Text("Warm up for 5 minutes. Move with control and rest when needed.",color=Muted)
- exercises.take(3).forEach { ExerciseRow(it) }
+
+@Composable fun Header(k:String,t:String,sub:String="") {
+ Spacer(Modifier.height(18.dp));Text(k.uppercase(),color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
+ Text(t,color=Color.White,fontSize=27.sp,fontWeight=FontWeight.ExtraBold)
+ if(sub.isNotBlank()) Text(sub,color=Muted,fontSize=12.sp)
+ Spacer(Modifier.height(14.dp))
 }
-@Composable fun ExerciseRow(e:Exercise) { Row(Modifier.fillMaxWidth().padding(vertical=7.dp),verticalAlignment=Alignment.CenterVertically){Text(e.icon,fontSize=24.sp);Spacer(Modifier.width(12.dp));Column{Text(e.name,fontWeight=FontWeight.SemiBold);Text(e.sets+" • "+e.reps,color=Muted,fontSize=12.sp)}} }
-@Composable fun Library(start:()->Unit) {
- Header("TRAIN ANYWHERE","Exercise library")
- LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp)) {
-  item { Text("Choose a movement and follow the form guidance.",color=Muted) }
-  items(exercises) { e->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(15.dp)){
-   Row(verticalAlignment=Alignment.CenterVertically){Text(e.icon,fontSize=27.sp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(e.name,fontWeight=FontWeight.Bold,fontSize=17.sp);Text(e.muscle,color=Muted,fontSize=12.sp)};Text(e.sets,color=Lime,fontSize=12.sp)}
-   Text(e.reps+" • "+e.tip,color=Muted,fontSize=12.sp)
-  }} }
-  item { Button(onClick=start,modifier=Modifier.fillMaxWidth()){Text("START WORKOUT TIMER")} }
+@Composable fun PanelCard(content:@Composable ColumnScope.()->Unit) {
+ Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp),content=content) }
+}
+@Composable fun Stat(label:String,value:String,modifier:Modifier=Modifier) {
+ PanelCard { Text(label.uppercase(),color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold);Text(value,color=Lime,fontSize=25.sp,fontWeight=FontWeight.ExtraBold) }
+}
+@Composable fun ActionButton(text:String,onClick:()->Unit,modifier:Modifier=Modifier) {
+ Button(onClick=onClick,modifier=modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp),colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Ink)) { Text(text,fontWeight=FontWeight.ExtraBold) }
+}
+
+@Composable fun HomeScreen(name:String,goal:String,db:FitnessDb,refresh:Int,plan:()->Unit,library:()->Unit) {
+ Header("DERON • YOUR FITNESS SYSTEM","Let's get stronger, $name","Your goal: $goal")
+ PanelCard {
+  Text("TODAY'S TRAINING",color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold)
+  Text("Full Body Foundation",fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
+  Text("20–30 min • Beginner friendly • Home or gym",color=Muted,fontSize=12.sp)
+  Spacer(Modifier.height(14.dp));ActionButton("VIEW TODAY'S PLAN",plan)
+ }
+ Spacer(Modifier.height(12.dp))
+ Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+  Box(Modifier.weight(1f)){Stat("Workouts",db.count().toString())}
+  Box(Modifier.weight(1f)){Stat("This week",db.weekCount().toString())}
+  Box(Modifier.weight(1f)){Stat("Minutes",db.minutes().toString())}
+ }
+ Header("QUICK ACCESS","Your training tools")
+ PanelCard {
+  Text("Exercise library",fontWeight=FontWeight.Bold,fontSize=17.sp);Text("Browse movements by muscle group and level.",color=Muted,fontSize=12.sp)
+  Spacer(Modifier.height(10.dp));ActionButton("EXPLORE EXERCISES",library)
+ }
+ Spacer(Modifier.height(12.dp))
+ PanelCard {
+  Text("DAILY COACH NOTE",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
+  Text("Warm up before training. Use a controlled range of motion. Rest when needed and build your workload gradually.",fontSize=14.sp)
  }
 }
-@Composable fun Session(seconds:Int,running:Boolean,toggle:()->Unit,reset:()->Unit,finish:()->Unit) {
- Header("DERON FOCUS SESSION","Your workout")
- Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(24.dp)){Column(Modifier.fillMaxWidth().padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally){
-  Text("REST / EXERCISE TIMER",color=Lime,fontSize=11.sp,fontWeight=FontWeight.Bold);Text("00:"+seconds.toString().padStart(2,'0'),fontSize=58.sp,fontWeight=FontWeight.ExtraBold)
-  Text(if(running)"Session in progress" else "Ready when you are",color=Muted);Spacer(Modifier.height(18.dp))
-  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Button(onClick=toggle){Text(if(running)"PAUSE" else "START")};OutlinedButton(onClick=reset){Text("RESET")}}
-  TextButton(onClick=finish){Text("FINISH WORKOUT",color=Lime)}
- } }
- Spacer(Modifier.height(16.dp));Text("Warm up first. Use controlled movement. Stop if you feel pain, dizziness or unusual shortness of breath.",color=Muted)
+
+@Composable fun PlanScreen(start:(Exercise)->Unit) {
+ Header("YOUR PROGRAM","Weekly workout plan","A balanced starter plan. Adjust the difficulty to your current ability.")
+ val days=listOf("MONDAY • FULL BODY" to listOf(0,3,7,10),"TUESDAY • ACTIVE RECOVERY" to listOf(13,14),"WEDNESDAY • UPPER BODY" to listOf(0,1,2,11),"THURSDAY • REST" to emptyList(),"FRIDAY • LOWER BODY" to listOf(3,4,5,6),"SATURDAY • CORE & CARDIO" to listOf(7,8,9,13),"SUNDAY • REST" to emptyList())
+ LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=18.dp)) {
+  items(days) { day ->
+   PanelCard {
+    Text(day.first,color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold)
+    if(day.second.isEmpty()) Text("Recovery, mobility and gentle walking.",color=Muted)
+    else day.second.forEach { idx -> val e=exercises[idx];Row(verticalAlignment=Alignment.CenterVertically){Text(e.icon,fontSize=22.sp);Spacer(Modifier.width(8.dp));Column(Modifier.weight(1f)){Text(e.name,fontWeight=FontWeight.SemiBold);Text("${e.sets} sets • ${e.reps}",color=Muted,fontSize=11.sp)};TextButton(onClick={start(e)}){Text("START",color=Lime)}} }
+   }
+  }
+ }
 }
-@Composable fun Progress(weight:String,onWeight:(String)->Unit,save:()->Unit,count:Int,minutes:Int) {
- Header("YOUR JOURNEY","Progress tracker");Stat("COMPLETED WORKOUTS",count.toString(),Modifier.fillMaxWidth());Spacer(Modifier.height(10.dp));Stat("TOTAL TRAINING MINUTES",minutes.toString(),Modifier.fillMaxWidth())
- Spacer(Modifier.height(18.dp));Text("Current weight (kg)",fontWeight=FontWeight.Bold)
- OutlinedTextField(value=weight,onValueChange=onWeight,label={Text("Example: 65.5")},singleLine=true)
- Button(onClick=save,modifier=Modifier.padding(top=10.dp)){Text("SAVE WEIGHT")}
- Text("Record your weight under similar conditions. Progress is about consistency, not daily changes.",color=Muted,modifier=Modifier.padding(top=16.dp))
+
+@Composable fun ExerciseScreen(start:(Exercise)->Unit) {
+ var query by remember { mutableStateOf("") }
+ var muscle by remember { mutableStateOf("All") }
+ val groups=listOf("All","Chest","Legs","Core","Back","Shoulders","Cardio")
+ val filtered=exercises.filter { (it.name+" "+it.muscle).contains(query,true) && (muscle=="All" || it.muscle.contains(muscle,true)) }
+ Header("MOVE WITH PURPOSE","Exercise library","${exercises.size} starter exercises with form guidance")
+ OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Search exercises")},shape=RoundedCornerShape(14.dp))
+ Spacer(Modifier.height(8.dp))
+ Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { groups.take(4).forEach { g->FilterChip(selected=muscle==g,onClick={muscle=g},label={Text(g,fontSize=10.sp)}) } }
+ Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { groups.drop(4).forEach { g->FilterChip(selected=muscle==g,onClick={muscle=g},label={Text(g,fontSize=10.sp)}) } }
+ LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(top=10.dp,bottom=18.dp)) {
+  items(filtered) { e ->
+   PanelCard {
+    Row(verticalAlignment=Alignment.CenterVertically) {
+     Box(Modifier.size(46.dp).background(Color(0xFF263322),CircleShape),contentAlignment=Alignment.Center){Text(e.icon,fontSize=24.sp)}
+     Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text(e.name,fontWeight=FontWeight.Bold,fontSize=16.sp);Text(e.muscle,color=Muted,fontSize=11.sp);Text("${e.level} • ${e.sets} sets • ${e.reps}",color=Lime,fontSize=10.sp)}
+    }
+    Spacer(Modifier.height(8.dp));Text(e.tip,color=Muted,fontSize=12.sp)
+    TextButton(onClick={start(e)}){Text("START THIS EXERCISE  →",color=Lime,fontWeight=FontWeight.Bold)}
+   }
+  }
+ }
 }
-@Composable fun Profile(name:String,onName:(String)->Unit) {
- Header("YOUR ACCOUNT","Profile & settings");Text("Display name",color=Muted)
- OutlinedTextField(value=name,onValueChange=onName,singleLine=true,label={Text("Your name")})
- Spacer(Modifier.height(16.dp));Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(16.dp)){
-  Text("DAILY REMINDER",color=Lime,fontWeight=FontWeight.Bold);Text("Every day at 06:00 AM");Text("Notification delivery depends on Android permission and battery settings.",color=Muted,fontSize=12.sp)
- }}
- Text("DERON FITNESS • Version 1.0.0",color=Muted,modifier=Modifier.padding(top=24.dp))
+
+@Composable fun SessionScreen(e:Exercise,elapsed:Int,running:Boolean,toggle:()->Unit,reset:()->Unit,finish:()->Unit) {
+ Header("DERON FOCUS SESSION","Stay controlled","One movement at a time. Quality before speed.")
+ PanelCard {
+  Text(e.icon,fontSize=42.sp);Text(e.name,fontSize=24.sp,fontWeight=FontWeight.ExtraBold)
+  Text(e.muscle,color=Lime,fontWeight=FontWeight.Bold)
+  Text("${e.sets} sets • ${e.reps}",color=Muted)
+  Spacer(Modifier.height(12.dp));Text(e.tip,fontSize=13.sp)
+  Spacer(Modifier.height(18.dp));Text(String.format(Locale.getDefault(),"%02d:%02d",elapsed/60,elapsed%60),fontSize=48.sp,fontWeight=FontWeight.ExtraBold,color=Lime)
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+   Button(onClick=toggle,modifier=Modifier.weight(1f)){Text(if(running)"PAUSE" else "START TIMER")}
+   OutlinedButton(onClick=reset){Text("RESET")}
+  }
+  Spacer(Modifier.height(8.dp));ActionButton("COMPLETE SESSION",finish)
+ }
+ Spacer(Modifier.height(12.dp));Text("Stop if you feel pain, dizziness or unusual shortness of breath. Rest between sets.",color=Muted,fontSize=12.sp)
+}
+
+@Composable fun NutritionScreen(db:FitnessDb,refresh:Int,changed:()->Unit) {
+ var meal by remember { mutableStateOf("") };var calories by remember { mutableStateOf("") };var protein by remember { mutableStateOf("") };var carbs by remember { mutableStateOf("") };var fat by remember { mutableStateOf("") }
+ val meals=db.todayMeals();val cal=meals.sumOf{it.calories};val pro=meals.sumOf{it.protein}
+ Header("FUEL YOUR BODY","Nutrition tracker","Record meals and track your daily intake")
+ Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Box(Modifier.weight(1f)){Stat("Calories",cal.toString())};Box(Modifier.weight(1f)){Stat("Protein",pro.toString()+" g")}}
+ Spacer(Modifier.height(12.dp))
+ PanelCard {
+  Text("ADD A MEAL",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
+  OutlinedTextField(value=meal,onValueChange={meal=it},modifier=Modifier.fillMaxWidth(),label={Text("Meal name")},singleLine=true)
+  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){NutrientField("Calories",calories,{calories=it});NutrientField("Protein g",protein,{protein=it})}
+  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){NutrientField("Carbs g",carbs,{carbs=it});NutrientField("Fat g",fat,{fat=it})}
+  Spacer(Modifier.height(8.dp));ActionButton("SAVE MEAL",{if(meal.isNotBlank()){db.addMeal(Meal(meal,calories.toIntOrNull()?:0,protein.toIntOrNull()?:0,carbs.toIntOrNull()?:0,fat.toIntOrNull()?:0));meal="";calories="";protein="";carbs="";fat="";changed()}})
+ }
+ Spacer(Modifier.height(12.dp))
+ PanelCard {
+  Text("WATER INTAKE",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp);Text("${db.todayWater()} ml today",fontSize=22.sp,fontWeight=FontWeight.Bold)
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Button(onClick={db.addWater(250);changed()}){Text("+250 ml")};Button(onClick={db.addWater(500);changed()}){Text("+500 ml")}}
+ }
+ Header("TODAY'S FOOD","Meal history")
+ if(meals.isEmpty()) Text("No meals recorded today. Add your first meal above.",color=Muted)
+ meals.forEach { PanelCard { Text(it.name,fontWeight=FontWeight.Bold);Text("${it.calories} kcal • P ${it.protein}g • C ${it.carbs}g • F ${it.fat}g",color=Muted,fontSize=12.sp) } }
+}
+@Composable fun NutrientField(label:String,value:String,onChange:(String)->Unit) {
+ OutlinedTextField(value=value,onValueChange=onChange,modifier=Modifier.weight(1f),label={Text(label,fontSize=10.sp)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+}
+
+@Composable fun ProgressScreen(db:FitnessDb,refresh:Int) {
+ var weight by remember { mutableStateOf(db.latestWeight()) };var waist by remember { mutableStateOf("") }
+ Header("MEASURE WHAT MATTERS","Your progress","Your saved records stay on this device")
+ Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Box(Modifier.weight(1f)){Stat("Workouts",db.count().toString())};Box(Modifier.weight(1f)){Stat("Training time",db.minutes().toString()+" min")}}
+ Spacer(Modifier.height(12.dp))
+ PanelCard {
+  Text("BODY WEIGHT",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
+  OutlinedTextField(value=weight,onValueChange={weight=it},modifier=Modifier.fillMaxWidth(),label={Text("Weight in kg")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+  Spacer(Modifier.height(8.dp));ActionButton("SAVE WEIGHT",{weight.toFloatOrNull()?.takeIf{it in 20f..500f}?.let{db.saveWeight(it)}})
+ }
+ Spacer(Modifier.height(10.dp))
+ PanelCard {
+  Text("BODY MEASUREMENTS",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
+  OutlinedTextField(value=waist,onValueChange={waist=it},modifier=Modifier.fillMaxWidth(),label={Text("Waist measurement in cm")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+  Spacer(Modifier.height(8.dp));ActionButton("SAVE WAIST",{waist.toFloatOrNull()?.takeIf{it in 20f..250f}?.let{db.saveMeasurement("Waist",it);waist=""}})
+ }
+ Header("RECENT RECORDS","Weight history")
+ db.weightHistory().forEach { rec -> Text("${SimpleDateFormat("dd MMM yyyy",Locale.getDefault()).format(Date(rec.first))}     ${rec.second} kg",color=Color.White,modifier=Modifier.padding(vertical=6.dp)) }
+}
+
+@Composable fun ProfileScreen(name:String,onName:(String)->Unit,goal:String,onGoal:(String)->Unit,db:FitnessDb) {
+ Header("YOUR DERON PROFILE","Athlete settings","Personalise your training experience")
+ PanelCard {
+  Text("DISPLAY NAME",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
+  OutlinedTextField(value=name,onValueChange=onName,modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Your name")})
+  Spacer(Modifier.height(12.dp));Text("PRIMARY GOAL",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
+  listOf("Build muscle","Lose body fat","Get stronger","Improve fitness","Stay active").forEach { g->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected=goal==g,onClick={onGoal(g)});Text(g)} }
+ }
+ Spacer(Modifier.height(12.dp))
+ PanelCard {
+  Text("DAILY REMINDER",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
+  Text("06:00 AM every day",fontSize=18.sp,fontWeight=FontWeight.Bold)
+  Text("Allow notifications in Android settings so your reminder can appear.",color=Muted,fontSize=12.sp)
+ }
+ Spacer(Modifier.height(12.dp))
+ PanelCard {
+  Text("PRIVACY & STORAGE",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
+  Text("Your profile, workout records, meals and progress are stored locally on this phone. No account or cloud service is required.",fontSize=12.sp,color=Muted)
+  Text("DERON FITNESS • Version 2.0",color=Muted,modifier=Modifier.padding(top=12.dp))
+ }
 }
