@@ -19,5 +19,7 @@ dependencies {
  implementation("androidx.compose.material3:material3")
  implementation("androidx.compose.foundation:foundation")
  implementation("androidx.core:core-ktx:1.15.0")
+ implementation("io.coil-kt:coil-compose:2.7.0")
+ testImplementation("junit:junit:4.13.2")
  debugImplementation("androidx.compose.ui:ui-tooling")
 }
