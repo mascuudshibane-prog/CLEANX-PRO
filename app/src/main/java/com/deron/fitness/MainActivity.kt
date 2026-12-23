@@ -243,8 +243,8 @@ class MainActivity:ComponentActivity() {
  PanelCard {
   Text("ADD A MEAL",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
   OutlinedTextField(value=meal,onValueChange={meal=it},modifier=Modifier.fillMaxWidth(),label={Text("Meal name")},singleLine=true)
-  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){NutrientField("Calories",calories,{calories=it});NutrientField("Protein g",protein,{protein=it})}
-  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){NutrientField("Carbs g",carbs,{carbs=it});NutrientField("Fat g",fat,{fat=it})}
+  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){NutrientField("Calories",calories,{calories=it},Modifier.weight(1f));NutrientField("Protein g",protein,{protein=it},Modifier.weight(1f))}
+  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){NutrientField("Carbs g",carbs,{carbs=it},Modifier.weight(1f));NutrientField("Fat g",fat,{fat=it},Modifier.weight(1f))}
   Spacer(Modifier.height(8.dp));ActionButton("SAVE MEAL",{if(meal.isNotBlank()){db.addMeal(Meal(meal,calories.toIntOrNull()?:0,protein.toIntOrNull()?:0,carbs.toIntOrNull()?:0,fat.toIntOrNull()?:0));meal="";calories="";protein="";carbs="";fat="";changed()}})
  }
  Spacer(Modifier.height(12.dp))
