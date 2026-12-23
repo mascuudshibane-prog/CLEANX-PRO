@@ -63,6 +63,52 @@ private val exercises = listOf(
 data class Meal(val name:String,val calories:Int,val protein:Int,val carbs:Int,val fat:Int)
 data class WorkoutRecord(val id:Long,val title:String,val minutes:Int,val doneAt:Long)
 
+
+private const val REPDB_ASSET_BASE = "https://cdn.jsdelivr.net/gh/RepDB/exercise-dataset@240f80216db18050f19d9cd8402ca126476d2b96/"
+private fun muscleGroup(bodyPart:String, target:String):String {
+ val b=bodyPart.lowercase().replace("_"," ")
+ val t=target.lowercase()
+ return when {
+  "glute" in t || "glute" in b -> "Glutes"
+  "chest" in b -> "Chest"
+  "back" in b -> "Back"
+  "shoulder" in b || "neck" in b -> "Shoulders"
+  "arm" in b -> "Arms"
+  "leg" in b -> "Legs"
+  "cardio" in b -> "Cardio"
+  "waist" in b || "core" in b -> "Core"
+  else -> "Core"
+ }
+}
+private fun loadRepDbExercises(context:Context):List<Exercise> = try {
+ val root=JSONObject(context.assets.open("exercises.json").bufferedReader().use{it.readText()})
+ val array=root.getJSONArray("exercises")
+ buildList {
+  for(i in 0 until array.length()) {
+   val o=array.getJSONObject(i)
+   val name=o.optString("name_en","").trim()
+   if(name.isBlank()) continue
+   val body=o.optString("body_part","")
+   val primary=o.optJSONArray("primary_muscles")
+   val target=if(primary!=null && primary.length()>0) primary.optString(0) else body
+   val muscle=muscleGroup(body,target)
+   val flat=o.optJSONObject("images")?.optJSONObject("flat")
+   val imagePath=listOf("peak","start","main").firstNotNullOfOrNull { key ->
+    flat?.optString(key)?.takeIf{!it.isNullOrBlank() && it!="null"}
+   }
+   val steps=o.optJSONArray("instructions_en")
+   val instructions=if(steps==null) emptyList() else buildList { for(j in 0 until steps.length()) add(steps.optString(j)) }
+   val tips=o.optJSONArray("tips_en")
+   val tip=if(tips!=null && tips.length()>0) tips.optString(0) else o.optString("description_en","Move slowly and keep good form.")
+   val category=o.optString("category","strength")
+   val difficulty=o.optString("difficulty","beginner").replaceFirstChar{it.uppercase()}
+   val equip=o.optString("equipment","Bodyweight").takeIf{it.isNotBlank() && it!="null"} ?: "Bodyweight"
+   val icon=when(muscle){"Chest"->"💪";"Back"->"🏋️";"Legs"->"🦵";"Shoulders"->"🔥";"Arms"->"💪";"Glutes"->"⚡";"Cardio"->"🏃";else->"🧘"}
+   add(Exercise(name,muscle,difficulty,3,if(category=="stretching" || o.optString("force_type")=="static") "20–30 sec" else "8–12",tip,icon,imagePath?.let{REPDB_ASSET_BASE+it},equip,instructions,o.optDouble("met",0.0)))
+  }
+ }
+} catch (_:Exception) { emptyList() }
+
 class FitnessDb(context:Context):SQLiteOpenHelper(context,"deron_fitness.db",null,2) {
  override fun onCreate(db:SQLiteDatabase) {
   db.execSQL("CREATE TABLE workouts(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,minutes INTEGER NOT NULL,done_at INTEGER NOT NULL)")
