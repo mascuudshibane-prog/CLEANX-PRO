@@ -339,6 +339,15 @@ class MainActivity:ComponentActivity() {
  }
  Header("RECENT RECORDS","Weight history")
  db.weightHistory().forEach { rec -> Text("${SimpleDateFormat("dd MMM yyyy",Locale.getDefault()).format(Date(rec.first))}     ${rec.second} kg",color=Color.White,modifier=Modifier.padding(vertical=6.dp)) }
+ Header("TRAINING LOG","Recent workouts","Your last 30 saved sessions")
+ val history=db.recentWorkouts()
+ if(history.isEmpty()) Text("No workouts saved yet. Complete a session to build your history.",color=Muted,fontSize=12.sp)
+ history.forEach { record ->
+  PanelCard {
+   Text(record.title,fontWeight=FontWeight.Bold)
+   Text("${SimpleDateFormat("dd MMM yyyy • HH:mm",Locale.getDefault()).format(Date(record.doneAt))}  •  ${record.minutes} min",color=Muted,fontSize=11.sp)
+  }
+ }
 }
 
 @Composable fun ProfileScreen(name:String,onName:(String)->Unit,goal:String,onGoal:(String)->Unit,db:FitnessDb) {
