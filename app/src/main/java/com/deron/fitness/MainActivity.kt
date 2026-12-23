@@ -3,6 +3,8 @@ package com.deron.fitness
 import android.Manifest
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
@@ -354,6 +356,7 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
 }
 
 @Composable fun ProfileScreen(name:String,onName:(String)->Unit,goal:String,onGoal:(String)->Unit){
+ val context=LocalContext.current
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp)){
   Header("YOUR DERON PROFILE","Athlete settings","Personalise your training experience")
   PanelCard{
@@ -365,7 +368,7 @@ private fun windowKeepScreenOn(context:Context,keep:Boolean){
   Spacer(Modifier.height(12.dp))
   PanelCard{Text("DAILY REMINDER",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp);Text("06:00 AM every day",fontSize=19.sp,fontWeight=FontWeight.Bold);Text("Allow notifications in Android settings. Battery controls may delay reminders.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=5.dp))}
   Spacer(Modifier.height(12.dp))
-  PanelCard{Text("PRIVACY & STORAGE",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp);Text("Your profile, workout history, meals and progress stay on this phone. Exercise GIFs load from the internet when opened.",fontSize=12.sp,color=Muted);Text("DERON BODYBUILDING COACH • Version 2.0",color=Muted,modifier=Modifier.padding(top=12.dp),fontSize=10.sp)}
+  PanelCard{Text("PRIVACY & STORAGE",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp);Text("Your profile, workout history, meals and progress stay on this phone. Exercise illustrations load from the internet when opened.",fontSize=12.sp,color=Muted);Text("DERON BODYBUILDING COACH • Version 2.0",color=Muted,modifier=Modifier.padding(top=12.dp),fontSize=10.sp);TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://repdb.co")))}){Text("Exercise data by RepDB (repdb.co)",color=Lime,fontSize=11.sp)}}
   Spacer(Modifier.height(90.dp))
  }
 }
